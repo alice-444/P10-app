@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { JoinLeague } from "@/components/Leagues/pop-up/JoinLeague";
 import { CreateLeague } from "@/components/Leagues/pop-up/CreateLeague";
 import { useAuth } from "@clerk/nextjs";
-import { useMutation, gql } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { gql } from "@apollo/client";
 
 const CREATE_LEAGUE = gql`
   mutation CreateLeague($createLeagueInput: CreateLeagueInput!) {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery, gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
+import { gql } from "@apollo/client";
 import type { League } from "@/lib/types/leagues";
 import Header from "@/components/Leagues/Header";
 import ReadyToRace from "@/components/Leagues/ReadyToRace";
@@ -33,11 +34,16 @@ interface GraphQLLeague {
   }>;
 }
 
+// Interface pour la réponse GraphQL
+interface GetAllLeaguesResponse {
+  getAllLeagues: GraphQLLeague[];
+}
+
 export default function Leagues() {
   const router = useRouter();
 
   // Requête GraphQL avec Apollo Client
-  const { data, loading, error, refetch } = useQuery(GET_ALL_LEAGUES, {
+  const { data, loading, error, refetch } = useQuery<GetAllLeaguesResponse>(GET_ALL_LEAGUES, {
     errorPolicy: "all",
     notifyOnNetworkStatusChange: true,
   });

@@ -16,7 +16,8 @@ import VotePageHeader from "@/components/vote/VotePageHeader";
 import VoteTimer from "@/components/vote/VoteTimer";
 import VotePageLayout from "@/components/vote/VotePageLayout";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery, gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
+import { gql } from "@apollo/client";
 import LoadingScreen from "@/components/common/LoadingScreen";
 
 interface RaceInfo {
@@ -32,9 +33,22 @@ const GET_LEAGUE = gql`
   query ExampleQuery($input: GetLeagueInput!) {
     getLeague(input: $input) {
       name
+      members {
+        username
+      }
     }
   }
 `;
+
+// Interface pour la réponse GraphQL
+interface GetLeagueResponse {
+  getLeague: {
+    name: string;
+    members: Array<{
+      username: string;
+    }>;
+  };
+}
 
 const VotePage = () => {
   const { id_league } = useParams();
@@ -89,7 +103,7 @@ const VotePage = () => {
     data: leagueData,
     loading: leagueLoading,
     error: leagueError,
-  } = useQuery(GET_LEAGUE, {
+  } = useQuery<GetLeagueResponse>(GET_LEAGUE, {
     variables: { input: { id: id_league } },
     skip: !id_league,
   });

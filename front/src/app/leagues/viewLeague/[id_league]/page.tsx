@@ -7,7 +7,8 @@ import { GiRaceCar } from "react-icons/gi";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import { useQuery, gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
+import { gql } from "@apollo/client";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/Leagues/ViewLeagues/Header";
 import Ranking from "@/components/Leagues/ViewLeagues/Ranking";
@@ -30,6 +31,16 @@ const GET_LEAGUE = gql`
   }
 `;
 
+// Interface pour la réponse GraphQL
+interface GetLeagueResponse {
+  getLeague: {
+    name: string;
+    members: Array<{
+      username: string;
+    }>;
+  };
+}
+
 const ViewLeague = () => {
   const { user, isLoaded: userLoaded } = useUser();
   const router = useRouter();
@@ -42,7 +53,7 @@ const ViewLeague = () => {
     data: leagueData,
     loading: leagueLoading,
     error: leagueError,
-  } = useQuery(GET_LEAGUE, {
+  } = useQuery<GetLeagueResponse>(GET_LEAGUE, {
     variables: {
       input: {
         id: leagueId,
