@@ -37,7 +37,7 @@ const Header = () => {
   ];
 
   return (
-    <header className="relative">
+    <header className="relative overflow-x-clip">
       <Slider {...settings}>
         {slides.map((slide, index) => (
           <div key={index} className="relative h-80 md:h-[600px]">

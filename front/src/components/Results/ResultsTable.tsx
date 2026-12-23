@@ -25,9 +25,6 @@ const ResultsTable = ({ results }: { results: RaceResult[] }) => {
                     Driver
                   </th>
                   <th className="px-4 sm:px-6 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
-                    Car
-                  </th>
-                  <th className="px-4 sm:px-6 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
                     Team
                   </th>
                   <th className="px-4 sm:px-6 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
@@ -120,11 +117,6 @@ const ResultsTable = ({ results }: { results: RaceResult[] }) => {
                             </div>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
-                        <span className="font-medium text-gray-900 group-hover:text-red-600 transition-colors duration-300">
-                          {result.team || "-"}
-                        </span>
                       </td>
                       <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                         <span className="font-medium text-gray-900 group-hover:text-red-600 transition-colors duration-300">
