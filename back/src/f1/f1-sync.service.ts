@@ -4,8 +4,16 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
+import type { Prisma } from 'generated/prisma';
 import { PrismaService } from '../prisma.service';
 import { JolpicaClient } from './jolpica.client';
+import {
+  JolpicaResult,
+  RacesData,
+  ResultsData,
+  StandingsData,
+} from './jolpica.types';
+import { errorMessage } from '../utils/error-message';
 import { isFinished } from './f1.stats';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -45,17 +53,17 @@ export class F1SyncService implements OnModuleInit, OnModuleDestroy {
       await this.syncResults();
     } catch (error) {
       // Les données déjà en base restent affichées, on réessaie dans une heure.
-      this.logger.error(`Synchronisation interrompue : ${error.message}`);
+      this.logger.error(`Synchronisation interrompue : ${errorMessage(error)}`);
     } finally {
       this.running = false;
     }
   }
 
   private async syncCalendar() {
-    const current = await this.jolpica.get('current.json');
+    const current = await this.jolpica.get<RacesData>('current.json');
     const season = Number(current.MRData.RaceTable.season);
     // La saison suivante est publiée avant que "current" ne bascule.
-    const next = await this.jolpica.get(`${season + 1}.json`);
+    const next = await this.jolpica.get<RacesData>(`${season + 1}.json`);
 
     for (const race of [
       ...current.MRData.RaceTable.Races,
@@ -92,19 +100,25 @@ export class F1SyncService implements OnModuleInit, OnModuleDestroy {
       where: {
         round: { not: null },
         // Jamais chargée, ou chargée avant l'enregistrement des points
-        OR: [{ ranking: { none: {} } }, { ranking: { some: { points: null } } }],
+        OR: [
+          { ranking: { none: {} } },
+          { ranking: { some: { points: null } } },
+        ],
       },
       orderBy: [{ season: 'asc' }, { round: 'asc' }],
     });
 
     for (const gp of missing.filter((g) => isFinished(g.date, g.time))) {
-      const data = await this.jolpica.get(
+      const data = await this.jolpica.get<ResultsData>(
         `${gp.season}/${gp.round}/results.json?limit=100`,
       );
       const results = data.MRData.RaceTable.Races[0]?.Results;
       if (!results) continue; // pas encore publiés
 
-      const lines = [];
+      const lines: Omit<
+        Prisma.GrandPrixRankingCreateManyInput,
+        'grandPrixId'
+      >[] = [];
       for (const result of results) {
         lines.push(await this.toRankingLine(result, gp.season));
       }
@@ -127,7 +141,7 @@ export class F1SyncService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async toRankingLine(result: any, season: string) {
+  private async toRankingLine(result: JolpicaResult, season: string) {
     const { Driver, Constructor } = result;
     const pilot = {
       name: `${Driver.givenName} ${Driver.familyName}`,
@@ -168,7 +182,9 @@ export class F1SyncService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async syncStandings() {
-    const data = await this.jolpica.get('current/driverStandings.json?limit=100');
+    const data = await this.jolpica.get<StandingsData>(
+      'current/driverStandings.json?limit=100',
+    );
     const standings =
       data.MRData.StandingsTable.StandingsLists[0]?.DriverStandings ?? [];
 

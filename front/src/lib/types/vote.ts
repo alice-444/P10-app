@@ -5,9 +5,12 @@ export interface Vote {
   timestamp: number;
 }
 
+/** Statistiques numériques sur lesquelles on peut trier. */
+export type DriverSortKey = Exclude<keyof DriverStats["stats"], "previousRaces">;
+
 export interface FilterOptions {
   search: string;
-  sortBy: string;
+  sortBy: DriverSortKey;
   sortOrder: "asc" | "desc";
   teamFilter: string;
   minPoints: number;
@@ -33,10 +36,11 @@ export interface TopVotedDriver {
   votes: number;
 }
 
-export interface VoteStats {
+export interface VoteStatsProps {
   totalVotes: number;
   topVotedDrivers: TopVotedDriver[];
   totalParticipants: number;
+  drivers: DriverStats[];
 }
 
 export interface VotingSectionProps {
@@ -57,4 +61,16 @@ export interface VotingSectionProps {
   onFilterChange: (filters: FilterOptions) => void;
   resetFilters: () => void;
   teams: string[];
+}
+
+export interface RaceInfoData {
+  grandPrix: string;
+  country: string;
+  circuit: string;
+  location: string;
+  date: string;
+  startTime: string;
+  weather?: string;
+  temperature?: string;
+  humidity?: string;
 }

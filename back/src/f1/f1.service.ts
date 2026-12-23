@@ -17,8 +17,9 @@ export class F1Service {
     return races.map((gp) => ({
       id: gp.id,
       season: gp.season,
-      round: gp.round,
-      name: gp.name,
+      // La requête écarte les courses sans numéro
+      round: gp.round ?? 0,
+      name: gp.name ?? '',
       date: gp.date,
       time: gp.time,
       circuitName: gp.track.trackName,
@@ -52,7 +53,7 @@ export class F1Service {
       position: line.position,
       number: line.pilot.number,
       driver: line.pilot.name,
-      team: teamNames.get(line.teamId) ?? '',
+      team: teamNames.get(line.teamId ?? '') ?? '',
       points: line.points ?? 0,
       isDNF: line.isDNF,
     }));
@@ -81,7 +82,7 @@ export class F1Service {
 
     const drivers = [...byPilot.values()].map((races) => {
       const { pilot, teamId } = races[races.length - 1];
-      return { pilot, team: teamNames.get(teamId) ?? '', races };
+      return { pilot, team: teamNames.get(teamId ?? '') ?? '', races };
     });
     const teamPoints = new Map<string, number>();
     for (const { pilot, team } of drivers) {
@@ -90,14 +91,14 @@ export class F1Service {
     const best = Math.max(0, ...teamPoints.values());
 
     return drivers.map(({ pilot, team, races }) => ({
-      driverId: pilot.externalId,
+      driverId: pilot.externalId ?? pilot.id,
       name: pilot.name,
       team,
       stats: {
         ...driverForm(races),
         points: pilot.points,
         wins: pilot.wins,
-        teamPerformance: best ? teamPoints.get(team) / best : 0,
+        teamPerformance: best ? (teamPoints.get(team) ?? 0) / best : 0,
       },
     }));
   }

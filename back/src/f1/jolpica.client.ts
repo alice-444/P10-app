@@ -18,7 +18,7 @@ export class JolpicaClient {
   private lastCall = 0;
 
   /** Les appels passent un par un dans une file unique. */
-  get<T = any>(path: string): Promise<T> {
+  get<T>(path: string): Promise<T> {
     const result = this.queue.then(() => this.request<T>(path));
     this.queue = result.catch(() => undefined);
     return result;

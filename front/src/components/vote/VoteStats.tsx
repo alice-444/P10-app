@@ -1,12 +1,5 @@
 import { motion } from "framer-motion";
-import { DriverStats } from "@/lib/types/drivers";
-
-interface VoteStatsProps {
-  totalVotes: number;
-  totalParticipants: number;
-  topVotedDrivers: { driverId: string; votes: number }[];
-  drivers: DriverStats[];
-}
+import { VoteStatsProps } from "@/lib/types/vote";
 
 export const VoteStats = ({
   totalVotes,

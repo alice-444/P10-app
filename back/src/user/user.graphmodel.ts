@@ -11,11 +11,11 @@ export class User {
   @Field((type) => String)
   clerkId: string;
 
-  @Field({ nullable: true })
-  firstName?: string;
+  @Field(() => String, { nullable: true })
+  firstName?: string | null;
 
-  @Field({ nullable: true })
-  lastName?: string;
+  @Field(() => String, { nullable: true })
+  lastName?: string | null;
 
   @Field((type) => String)
   username: string;

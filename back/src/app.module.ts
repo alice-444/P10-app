@@ -13,6 +13,7 @@ import { PilotteamModule } from './pilotteam/pilotteam.module';
 import { UserModule } from './user/user.module';
 import { PrismaModule } from './prisma.module';
 import { ConfigModule } from '@nestjs/config';
+import type { AuthRequest } from './auth/auth.types';
 import { ClerkAuthGuard } from './auth/clerk-auth.guard';
 import { APP_GUARD } from '@nestjs/core';
 import { UserController } from './user/user.controller';
@@ -27,7 +28,7 @@ import { LeagueController } from './league/league.controller';
       autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
       sortSchema: true,
       introspection: true,
-      context: ({ req }) => ({ req }),
+      context: ({ req }: { req: AuthRequest }) => ({ req }),
     }),
     PrismaModule,
     AvatarModule,

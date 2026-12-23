@@ -19,16 +19,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@apollo/client/react";
 import { GET_LEAGUE, GetLeagueResponse } from "@/lib/graphql/leagues";
 import { getRaceStart } from "@/lib/utils/dateAndTime";
+import { RaceInfoData, TopVotedDriver } from "@/lib/types/vote";
 import LoadingScreen from "@/components/common/LoadingScreen";
-
-interface RaceInfo {
-  grandPrix: string;
-  country: string;
-  circuit: string;
-  location: string;
-  date: string;
-  startTime: string;
-}
 
 const VotePage = () => {
   const { id_league } = useParams();
@@ -38,10 +30,8 @@ const VotePage = () => {
   const [isComparisonOpen, setIsComparisonOpen] = useState(false);
   const [comparisonDrivers, setComparisonDrivers] = useState<string[]>([]);
   const [totalVotes, setTotalVotes] = useState(0);
-  const [topVotedDrivers, setTopVotedDrivers] = useState<
-    { driverId: string; votes: number }[]
-  >([]);
-  const [nextRaceInfo, setNextRaceInfo] = useState<RaceInfo | null>(null);
+  const [topVotedDrivers, setTopVotedDrivers] = useState<TopVotedDriver[]>([]);
+  const [nextRaceInfo, setNextRaceInfo] = useState<RaceInfoData | null>(null);
 
   const {
     nextRace,

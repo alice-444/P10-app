@@ -2,23 +2,14 @@ import { VoteStats } from "@/components/vote/VoteStats";
 import { RaceInfo } from "./RaceInfo";
 import { VoteRules } from "@/components/vote/VoteRules";
 import { DriverStats } from "@/lib/types/drivers";
+import { RaceInfoData, TopVotedDriver } from "@/lib/types/vote";
 
 interface InfoSectionProps {
   drivers: DriverStats[];
-  raceInfo: {
-    grandPrix: string;
-    country: string;
-    circuit: string;
-    location: string;
-    date: string;
-    startTime: string;
-    weather?: string;
-    temperature?: string;
-    humidity?: string;
-  };
+  raceInfo: RaceInfoData;
   totalVotes: number;
   totalParticipants: number;
-  topVotedDrivers: { driverId: string; votes: number }[];
+  topVotedDrivers: TopVotedDriver[];
 }
 
 export const InfoSection = ({
@@ -38,19 +29,7 @@ export const InfoSection = ({
           drivers={drivers}
         />
 
-        <RaceInfo 
-          raceInfo={{
-            grandPrix: raceInfo.grandPrix || "",
-            country: raceInfo.country,
-            circuit: raceInfo.circuit,
-            location: raceInfo.location,
-            date: raceInfo.date,
-            startTime: raceInfo.startTime || "",
-            weather: raceInfo.weather,
-            temperature: raceInfo.temperature,
-            humidity: raceInfo.humidity,
-          }}
-        />
+        <RaceInfo raceInfo={raceInfo} />
       </div>
 
       <VoteRules />

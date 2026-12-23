@@ -6,15 +6,15 @@ import { useRouter } from "next/navigation";
 import { RacingCardProps } from "@/lib/types/racing";
 import { HiOutlineArrowNarrowRight } from "react-icons/hi";
 
-export const RacingCard = ({ grandPrix, isPast }: RacingCardProps) => {
+export const RacingCard = ({ race, isPast }: RacingCardProps) => {
   const router = useRouter();
-  const date = new Date(grandPrix.date);
+  const date = new Date(race.date);
   const day = format(date, "dd");
   const month = format(date, "MMM").toUpperCase();
 
   const handleClick = () => {
     if (!isPast) return;
-    router.push(`/racing/${grandPrix.id}`);
+    router.push(`/racing/${race.id}`);
   };
 
   return (
@@ -59,7 +59,7 @@ export const RacingCard = ({ grandPrix, isPast }: RacingCardProps) => {
 
       <div className="absolute right-5 top-4 z-20">
         <span className="bg-red-900/40 text-[var(--secondary-red)] text-sm px-3 py-0.5 rounded-full font-medium tracking-wide shadow-sm">
-          Season {grandPrix.season}
+          Season {race.season}
         </span>
       </div>
 
@@ -88,18 +88,11 @@ export const RacingCard = ({ grandPrix, isPast }: RacingCardProps) => {
 
         <div className="flex-1 flex flex-col justify-center">
           <span className="text-lg font-bold text-white leading-tight mb-0.5">
-            {grandPrix.ergastData?.raceName || grandPrix.track.country}
+            {race.country}
           </span>
           <span className="text-lg text-[var(--primary-white)] leading-tight">
-            {grandPrix.ergastData?.circuit?.name || grandPrix.track.name}
+            {race.circuitName}
           </span>
-          {grandPrix.ergastData?.circuit?.location?.locality &&
-            grandPrix.ergastData?.circuit?.location?.country && (
-              <span className="text-sm text-[var(--primary-grey)] mt-0.5 block">
-                {grandPrix.ergastData.circuit.location.locality},{" "}
-                {grandPrix.ergastData.circuit.location.country}
-              </span>
-            )}
         </div>
       </div>
     </motion.div>

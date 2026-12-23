@@ -2,6 +2,7 @@ import { UseGuards } from '@nestjs/common';
 import { Resolver, Query, Mutation, Args, Context } from '@nestjs/graphql';
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard'; // Ajustez le chemin
 import { LeagueService } from './league.service';
+import type { AuthRequest } from '../auth/auth.types';
 import {
   League,
   CreateLeagueInput,
@@ -20,7 +21,7 @@ export class LeagueResolver {
   @Mutation(() => League)
   async createLeague(
     @Args('createLeagueInput') createLeagueInput: CreateLeagueInput,
-    @Context() context: any,
+    @Context() context: { req: AuthRequest },
   ): Promise<League> {
     const userId = await this.leagueService.requireUserId(
       context.req,
@@ -47,7 +48,7 @@ export class LeagueResolver {
   @Mutation(() => League)
   async joinLeague(
     @Args('joinLeague') joinLeagueInput: JoinLeagueInput,
-    @Context() context: any,
+    @Context() context: { req: AuthRequest },
   ): Promise<League> {
     const userId = await this.leagueService.requireUserId(context.req, 'join');
     return this.leagueService.joinLeague(joinLeagueInput, userId);
@@ -57,7 +58,7 @@ export class LeagueResolver {
   @Mutation(() => DeleteLeagueResponse)
   async deleteLeague(
     @Args('leagueId', { type: () => String }) leagueId: string,
-    @Context() context: any,
+    @Context() context: { req: AuthRequest },
   ): Promise<{ success: boolean; message: string }> {
     const userId = await this.leagueService.requireUserId(
       context.req,

@@ -9,6 +9,7 @@ import {
   Delete,
 } from '@nestjs/common';
 import { LeagueService } from './league.service';
+import type { AuthRequest } from '../auth/auth.types';
 import {
   CreateLeagueInput,
   League,
@@ -70,7 +71,7 @@ export class LeagueController {
   @ApiResponse({ status: 404, description: 'User not found in database' })
   async createLeague(
     @Body() createLeagueInput: CreateLeagueInput,
-    @Request() req,
+    @Request() req: AuthRequest,
   ) {
     const userId = await this.leagueService.requireUserId(req, 'create');
     return this.leagueService.createLeague(createLeagueInput, userId);
@@ -122,7 +123,10 @@ export class LeagueController {
   })
   @ApiResponse({ status: 401, description: 'User authentication required' })
   @ApiResponse({ status: 404, description: 'League not found' })
-  async joinLeague(@Body() joinLeagueInput: JoinLeagueInput, @Request() req) {
+  async joinLeague(
+    @Body() joinLeagueInput: JoinLeagueInput,
+    @Request() req: AuthRequest,
+  ) {
     const userId = await this.leagueService.requireUserId(req, 'join');
     return this.leagueService.joinLeague(joinLeagueInput, userId);
   }
@@ -183,7 +187,10 @@ export class LeagueController {
   })
   @ApiResponse({ status: 401, description: 'User authentication required' })
   @ApiResponse({ status: 404, description: 'League not found' })
-  async deleteLeague(@Param('id') leagueId: string, @Request() req) {
+  async deleteLeague(
+    @Param('id') leagueId: string,
+    @Request() req: AuthRequest,
+  ) {
     const userId = await this.leagueService.requireUserId(req, 'delete');
     return this.leagueService.deleteLeague(leagueId, userId);
   }

@@ -92,8 +92,8 @@ input JoinLeagueInput {
 }
 
 type League {
-  admin: User!
-  avatar: Avatar!
+  admin: User
+  avatar: Avatar
   id: String!
   joinCode: String
   members: [User!]
@@ -131,6 +131,7 @@ type Query {
   getLeague(input: GetLeagueInput!): League!
   getPilotteams: [PilotTeam!]!
   nextRace: Race
+  raceResults(raceId: String!): [RaceResult!]!
   races: [Race!]!
   user(getUserInput: GetUserInput!): User!
 }
@@ -145,6 +146,15 @@ type Race {
   round: Int!
   season: String!
   time: String
+}
+
+type RaceResult {
+  driver: String!
+  isDNF: Boolean!
+  number: Int
+  points: Float!
+  position: Int!
+  team: String!
 }
 
 type Team {

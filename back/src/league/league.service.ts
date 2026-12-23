@@ -4,6 +4,8 @@ import {
   BadRequestException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Prisma } from 'generated/prisma';
+import { AuthRequest } from '../auth/auth.types';
 import { PrismaService } from '../prisma.service';
 import {
   League,
@@ -12,13 +14,14 @@ import {
   JoinLeagueInput,
 } from './league.graphmodel';
 import { leagueInclude, toLeague } from './league.mapper';
+import { errorMessage } from '../utils/error-message';
 
 @Injectable()
 export class LeagueService {
   constructor(private prisma: PrismaService) {}
 
   /** Identifiant en base de l'utilisateur connecté, en REST comme en GraphQL. */
-  async requireUserId(req: any, action: string): Promise<string> {
+  async requireUserId(req: AuthRequest, action: string): Promise<string> {
     const clerkId = req.user?.clerkId || req.auth?.userId;
     if (!clerkId) {
       throw new UnauthorizedException(
@@ -53,7 +56,11 @@ export class LeagueService {
       });
       return toLeague(league);
     } catch (error) {
-      if (error.code === 'P2002' && error.meta?.target?.includes('joinCode')) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002' &&
+        String(error.meta?.target).includes('joinCode')
+      ) {
         throw new Error(
           'Failed to generate a unique join code. Please try again.',
         );
@@ -121,14 +128,14 @@ export class LeagueService {
         },
       });
 
-      const updatedLeague = await this.prisma.league.findUnique({
+      const updatedLeague = await this.prisma.league.findUniqueOrThrow({
         where: { id: league.id },
         include: leagueInclude,
       });
 
       return toLeague(updatedLeague);
     } catch (error) {
-      throw new Error(`Failed to join league: ${error.message}`);
+      throw new Error(`Failed to join league: ${errorMessage(error)}`);
     }
   }
 
@@ -136,7 +143,7 @@ export class LeagueService {
     const { id, name } = getLeagueInput;
 
     // Construire la condition de recherche
-    const whereCondition: any = {};
+    const whereCondition: Prisma.LeagueWhereInput = {};
     if (id) whereCondition.id = id;
     if (name) whereCondition.name = name;
 
@@ -207,7 +214,7 @@ export class LeagueService {
         message: `League "${league.name}" successfully deleted`,
       };
     } catch (error) {
-      throw new Error(`Failed to delete league: ${error.message}`);
+      throw new Error(`Failed to delete league: ${errorMessage(error)}`);
     }
   }
 }

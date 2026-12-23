@@ -18,7 +18,7 @@ export class Race {
   date: string;
 
   @Field(() => String, { nullable: true })
-  time?: string;
+  time?: string | null;
 
   @Field(() => String)
   circuitName: string;
@@ -75,7 +75,7 @@ export class RaceResult {
   position: number;
 
   @Field(() => Int, { nullable: true })
-  number?: number;
+  number?: number | null;
 
   @Field(() => String)
   driver: string;

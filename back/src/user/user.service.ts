@@ -1,7 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { createClerkClient, ClerkClient } from '@clerk/backend';
+import {
+  createClerkClient,
+  ClerkClient,
+  User as ClerkUser,
+} from '@clerk/backend';
+import type { Prisma } from 'generated/prisma';
+import { UUID } from 'crypto';
 import { User, CreateUserInput, GetUserInput } from './user.graphmodel';
+import { League } from '../league/league.graphmodel';
 import { PrismaService } from '../prisma.service';
+
+const withLeagues = {
+  UserLeague: { include: { league: true } },
+} satisfies Prisma.UserInclude;
+
+type DbUser = Prisma.UserGetPayload<{ include: typeof withLeagues }>;
 
 @Injectable()
 export class UserService {
@@ -35,7 +48,7 @@ export class UserService {
     });
 
     return {
-      id: dbUser.id as any,
+      id: dbUser.id as UUID,
       username: dbUser.username,
       clerkId: clerkUser.id,
       email: createUserInput.email,
@@ -46,35 +59,23 @@ export class UserService {
 
   async getUser(getUserInput: GetUserInput): Promise<User> {
     // First check if user exists in your database
-    let dbUser;
+    let dbUser: DbUser | null = null;
 
     if (getUserInput.clerkId) {
       dbUser = await this.prisma.user.findUnique({
         where: { clerkId: getUserInput.clerkId },
-        include: {
-          UserLeague: {
-            include: {
-              league: true,
-            },
-          },
-        },
+        include: withLeagues,
       });
     } else if (getUserInput.email) {
       dbUser = await this.prisma.user.findUnique({
         where: { email: getUserInput.email },
-        include: {
-          UserLeague: {
-            include: {
-              league: true,
-            },
-          },
-        },
+        include: withLeagues,
       });
     }
 
     // If not in DB, try to fetch from Clerk
     if (!dbUser) {
-      let clerkUser;
+      let clerkUser: ClerkUser | null = null;
 
       if (getUserInput.clerkId) {
         clerkUser = await this.clerkClient.users.getUser(getUserInput.clerkId);
@@ -98,26 +99,22 @@ export class UserService {
           lastName: clerkUser.lastName || '',
           username: clerkUser.username || '',
         },
-        include: {
-          UserLeague: {
-            include: {
-              league: true,
-            },
-          },
-        },
+        include: withLeagues,
       });
     }
 
     // Return the user from your database
     return {
-      id: dbUser.id,
+      id: dbUser.id as UUID,
       clerkId: dbUser.clerkId,
       username: dbUser.username,
       email: dbUser.email,
       password: '',
-      leagues: dbUser.UserLeague
-        ? dbUser.UserLeague.map((ul) => ul.league)
-        : [],
+      // Sans admin ni membres : la requête ne les charge pas
+      leagues: dbUser.UserLeague.map((ul): Partial<League> => ({
+        ...ul.league,
+        id: ul.league.id as UUID,
+      })) as League[],
     };
   }
 }

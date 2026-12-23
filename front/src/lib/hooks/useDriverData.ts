@@ -42,15 +42,10 @@ export function useDriverData() {
         return searchMatch && teamMatch && pointsMatch;
       })
       .sort((a, b) => {
-        const aValue = a.stats[filters.sortBy as keyof typeof a.stats];
-        const bValue = b.stats[filters.sortBy as keyof typeof b.stats];
+        const aValue = a.stats[filters.sortBy];
+        const bValue = b.stats[filters.sortBy];
 
-        if (typeof aValue === "number" && typeof bValue === "number") {
-          return filters.sortOrder === "asc"
-            ? aValue - bValue
-            : bValue - aValue;
-        }
-        return 0;
+        return filters.sortOrder === "asc" ? aValue - bValue : bValue - aValue;
       });
   }, [drivers, filters]);
 

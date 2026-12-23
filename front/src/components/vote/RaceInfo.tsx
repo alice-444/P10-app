@@ -1,19 +1,10 @@
 import { motion } from "framer-motion";
 import { RiSunLine } from "react-icons/ri";
+import { RaceInfoData } from "@/lib/types/vote";
 import { formatDate } from "@/lib/utils/dateAndTime";
 
 interface RaceInfoProps {
-  raceInfo: {
-    grandPrix: string;
-    country: string;
-    circuit: string;
-    location: string;
-    date: string;
-    startTime: string;
-    weather?: string;
-    temperature?: string;
-    humidity?: string;
-  };
+  raceInfo: RaceInfoData;
 }
 
 export const RaceInfo = ({ raceInfo }: RaceInfoProps) => {

@@ -7,68 +7,41 @@ import { RacingList } from "@/components/Racings/RacingList";
 import { Pagination } from "@/components/Racings/Pagination";
 import { SearchInput } from "@/components/Racings/SearchInput";
 import { SeasonFilter } from "@/components/Racings/SeasonFilter";
-import { GET_RACES, Race, RacesResponse } from "@/lib/graphql/f1";
-import { GrandPrix } from "@/lib/types/racing";
+import { GET_RACES, RacesResponse } from "@/lib/graphql/f1";
+import { RacingTab } from "@/lib/types/racing";
 import LoadingScreen from "@/components/common/LoadingScreen";
 
 const ITEMS_PER_PAGE = 12;
 
-const toGrandPrix = (race: Race): GrandPrix => ({
-  id: race.id,
-  date: race.date,
-  time: race.time ?? "TBD",
-  season: race.season,
-  track: {
-    id: race.id,
-    name: race.circuitName,
-    country: race.country,
-    city: race.locality,
-    length: 0,
-    numberOfLaps: 0,
-    recordLap: "",
-    recordHolder: "",
-    firstGrandPrix: 0,
-    lapRecord: "",
-    circuitLength: "",
-    raceDistance: "",
-    imageUrl: "",
-  },
-  status: "Scheduled",
-  type: "Race",
-});
-
 export default function Racing() {
-  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  const [tab, setTab] = useState<RacingTab>("upcoming");
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
   const [season, setSeason] = useState("");
   const { data, loading, error } = useQuery<RacesResponse>(GET_RACES);
 
   const today = new Date().toISOString().slice(0, 10);
-  const grandPrixList = (data?.races ?? [])
-    .filter((race) =>
-      tab === "upcoming" ? race.date >= today : race.date < today
-    )
-    .map(toGrandPrix);
+  const races = (data?.races ?? []).filter((race) =>
+    tab === "upcoming" ? race.date >= today : race.date < today
+  );
   // Les courses passées s'affichent de la plus récente à la plus ancienne
-  if (tab === "past") grandPrixList.reverse();
+  if (tab === "past") races.reverse();
 
   const allPastSeasons = Array.from(
     new Set(
-      grandPrixList.map((gp) => gp.season)
+      races.map((race) => race.season)
     )
   )
     .sort()
     .reverse();
 
-  const searchFiltered = grandPrixList.filter((gp) => {
-    const target =
-      `${gp.track.country} ${gp.track.name}`.toLowerCase();
+  const searchFiltered = races.filter((race) => {
+    const target = `${race.country} ${race.circuitName}`.toLowerCase();
     return target.includes(search.toLowerCase());
   });
 
   const filteredRaces = season
-    ? searchFiltered.filter((gp) => gp.season === season)
+    ? searchFiltered.filter((race) => race.season === season)
     : searchFiltered;
 
   const totalPages = Math.ceil(filteredRaces.length / ITEMS_PER_PAGE);
@@ -77,7 +50,7 @@ export default function Racing() {
     currentPage * ITEMS_PER_PAGE
   );
 
-  const handleTabChange = (newTab: "upcoming" | "past") => {
+  const handleTabChange = (newTab: RacingTab) => {
     setTab(newTab);
     setCurrentPage(1);
     setSearch("");
@@ -126,13 +99,13 @@ export default function Racing() {
           )}
         </div>
 
-        {tab === "upcoming" && grandPrixList.length === 0 && (
+        {tab === "upcoming" && races.length === 0 && (
           <p className="text-center text-lg text-gray-600">
             Season finished. The next calendar is coming soon.
           </p>
         )}
 
-        <RacingList grandPrixList={paginatedRaces} isPast={tab === "past"} />
+        <RacingList races={paginatedRaces} isPast={tab === "past"} />
 
         <Pagination
           currentPage={currentPage}

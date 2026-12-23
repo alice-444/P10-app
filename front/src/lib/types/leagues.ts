@@ -101,7 +101,7 @@ export interface DialogContentEditLeagueNameProps {
 export interface HeaderProps {
   league: {
     name: string;
-    type: string;
+    type: League["type"];
   };
   timeLeft: number;
   formatTime: (seconds: number) => string;

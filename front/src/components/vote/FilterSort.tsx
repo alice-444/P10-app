@@ -29,9 +29,9 @@ export const FilterSort = ({ onFilterChange, teams }: FilterSortProps) => {
     onFilterChange(filters);
   }, [filters, onFilterChange]);
 
-  const handleFilterChange = (
-    key: keyof FilterOptions,
-    value: string | number
+  const handleFilterChange = <K extends keyof FilterOptions>(
+    key: K,
+    value: FilterOptions[K]
   ) => {
     const newFilters = { ...filters, [key]: value };
     setFilters(newFilters);
@@ -61,7 +61,7 @@ export const FilterSort = ({ onFilterChange, teams }: FilterSortProps) => {
           <label className="block text-lg font-medium mb-2 text-gray-700">Sort by</label>
           <Select
             value={filters.sortBy}
-            onValueChange={(value) => handleFilterChange("sortBy", value)}
+            onValueChange={(value) => handleFilterChange("sortBy", value as FilterOptions["sortBy"])}
           >
             <SelectTrigger className="w-full border-2 border-gray-200 rounded-full
               focus:border-[var(--primary-red)] focus:ring-2 focus:ring-[var(--primary-red)]/20
@@ -84,7 +84,7 @@ export const FilterSort = ({ onFilterChange, teams }: FilterSortProps) => {
           <Select
             value={filters.sortOrder}
             onValueChange={(value: "asc" | "desc") =>
-              handleFilterChange("sortOrder", value)
+              handleFilterChange("sortOrder", value as FilterOptions["sortOrder"])
             }
           >
             <SelectTrigger className="w-full border-2 border-gray-200 rounded-full

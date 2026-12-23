@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { Reflector } from '@nestjs/core';
+import { AuthRequest, ClerkTokenPayload } from './auth.types';
+import { errorMessage } from '../utils/error-message';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
 @Injectable()
@@ -25,7 +27,7 @@ export class ClerkAuthGuard implements CanActivate {
     }
 
     // La requête n'est pas au même endroit en GraphQL et en REST
-    const req =
+    const req: AuthRequest =
       context.getType<string>() === 'graphql'
         ? GqlExecutionContext.create(context).getContext().req
         : context.switchToHttp().getRequest();
@@ -59,7 +61,7 @@ export class ClerkAuthGuard implements CanActivate {
     }
   }
 
-  private async validateClerkToken(token: string): Promise<any> {
+  private async validateClerkToken(token: string): Promise<ClerkTokenPayload> {
     try {
       // Pour l'instant, une validation basique - remplacez par la vraie validation Clerk
       const base64Payload = token.split('.')[1];
@@ -78,7 +80,7 @@ export class ClerkAuthGuard implements CanActivate {
 
       return payload;
     } catch (error) {
-      throw new Error(`Token validation failed: ${error.message}`);
+      throw new Error(`Token validation failed: ${errorMessage(error)}`);
     }
   }
 }

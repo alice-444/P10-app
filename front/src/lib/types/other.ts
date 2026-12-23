@@ -1,5 +1,3 @@
-import FaqItems from "@/lib/data/faqItems";
-
 //navbar
 export type AccountButtonProps = {
   onClick: () => void;
@@ -13,13 +11,9 @@ export interface FAQItem {
 }
 
 export interface FAQListProps {
-  items: typeof FaqItems;
+  items: FAQItem[];
 }
 
-export interface FAQItem {
-  question: string;
-  answer: string;
-}
 
 //pagination
 

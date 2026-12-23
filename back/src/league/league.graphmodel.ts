@@ -11,17 +11,17 @@ export class League {
   @Field((type) => String)
   name: string;
 
-  @Field((type) => User)
-  admin: User;
+  @Field((type) => User, { nullable: true })
+  admin: User | null;
 
   @Field((type) => Boolean)
   private: boolean;
 
   @Field((type) => String, { nullable: true })
-  joinCode?: string;
+  joinCode?: string | null;
 
-  @Field((type) => Avatar)
-  avatar: Avatar;
+  @Field((type) => Avatar, { nullable: true })
+  avatar: Avatar | null;
 
   @Field((type) => [User], { nullable: true })
   members: User[];
