@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { ergastService } from "@/lib/services/ergastService";
+import { useMemo } from "react";
+import { useQuery } from "@apollo/client/react";
+import { GET_NEXT_RACE, NextRaceResponse } from "@/lib/graphql/f1";
 
 export type NextRace = {
   name?: string;
@@ -15,39 +16,30 @@ export type NextRace = {
 };
 
 export function useNextRace() {
-  const [nextRace, setNextRace] = useState<NextRace>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, loading, error } = useQuery<NextRaceResponse>(GET_NEXT_RACE);
+  const race = data?.nextRace;
 
-  useEffect(() => {
-    const fetchNextRace = async () => {
-      try {
-        setLoading(true);
-        const race = await ergastService.getNextRace();
-        console.log('API next race:', race);
-        if (race) {
-          setNextRace({
-            name: race.raceName,
+  const nextRace: NextRace = useMemo(
+    () =>
+      race
+        ? {
+            name: race.name,
             date: race.date,
-            time: race.time,
+            time: race.time ?? undefined,
             circuit: {
-              name: race.Circuit.circuitName,
-              location: {
-                locality: race.Circuit.Location.locality,
-                country: race.Circuit.Location.country
-              }
-            }
-          });
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to fetch next race");
-      } finally {
-        setLoading(false);
-      }
-    };
+              name: race.circuitName,
+              location: { locality: race.locality, country: race.country },
+            },
+          }
+        : {},
+    [race]
+  );
 
-    fetchNextRace();
-  }, []);
-
-  return { nextRace, loading, error };
-} 
+  return {
+    nextRace,
+    loading,
+    error: error?.message ?? null,
+    // Réponse reçue sans course à venir : saison finie, calendrier pas encore publié
+    seasonOver: data?.nextRace === null,
+  };
+}

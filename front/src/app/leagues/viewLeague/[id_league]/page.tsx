@@ -84,7 +84,7 @@ const ViewLeague = () => {
         return 0;
       }
 
-      let timeStr = nextRace.time;
+      let timeStr = nextRace.time?.replace(/Z$/, "");
 
       if (!timeStr || !/^[0-9]{2}:[0-9]{2}(:[0-9]{2})?$/.test(timeStr)) {
         timeStr = "00:00:00";

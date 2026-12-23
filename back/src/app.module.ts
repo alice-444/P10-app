@@ -7,6 +7,7 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
 import { join } from 'path';
 import { AvatarModule } from './avatar/avatar.module';
 import { BetModule } from './bet/bet.module';
+import { F1Module } from './f1/f1.module';
 import { GrandprixModule } from './grandprix/grandprix.module';
 import { GrandprixRankingModule } from './grandprix-ranking/grandprix-ranking.module';
 import { LeagueModule } from './league/league.module';
@@ -37,6 +38,7 @@ import { LeagueController } from './league/league.controller';
     }),
     AvatarModule,
     BetModule,
+    F1Module,
     GrandprixModule,
     GrandprixRankingModule,
     LeagueModule,

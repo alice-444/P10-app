@@ -39,6 +39,23 @@ type DeleteLeagueResponse {
   success: Boolean!
 }
 
+type DriverStatsValues {
+  averagePosition: Float!
+  fastestLaps: Int!
+  podiums: Int!
+  points: Float!
+  previousRaces: [Int!]!
+  teamPerformance: Float!
+  wins: Int!
+}
+
+type DriverSummary {
+  driverId: String!
+  name: String!
+  stats: DriverStatsValues!
+  team: String!
+}
+
 input GetBetByUserAndGrandPrixInput {
   grandPrixId: String!
   userId: String!
@@ -109,13 +126,28 @@ type PilotTeam {
 }
 
 type Query {
+  drivers: [DriverSummary!]!
   getAllLeagues: [League!]!
   getAvatar(id: String!): Avatar!
   getAvatars: [Avatar!]!
   getBet(getBetByUserAndGrandPrixInput: GetBetByUserAndGrandPrixInput!): Bet!
   getLeague(input: GetLeagueInput!): League!
   getPilotteams: [PilotTeam!]!
+  nextRace: Race
+  races: [Race!]!
   user(getUserInput: GetUserInput!): User!
+}
+
+type Race {
+  circuitName: String!
+  country: String!
+  date: String!
+  id: String!
+  locality: String!
+  name: String!
+  round: Int!
+  season: String!
+  time: String
 }
 
 type Team {

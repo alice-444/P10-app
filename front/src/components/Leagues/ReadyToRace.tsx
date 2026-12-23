@@ -43,7 +43,7 @@ const ReadyToRace = () => {
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
 
   // Mutation Apollo pour créer une league avec authentification
-  const [createLeagueMutation, { loading: createLoading }] = useMutation(CREATE_LEAGUE, {
+  const [createLeagueMutation, { loading: createLoading }] = useMutation<{ createLeague: { name: string } }>(CREATE_LEAGUE, {
     onCompleted: (data) => {
       toast.success(`League "${data.createLeague.name}" successfully created!`);
       setIsCreateModalOpen(false);

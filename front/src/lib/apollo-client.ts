@@ -2,7 +2,10 @@ import { ApolloClient, InMemoryCache, createHttpLink } from "@apollo/client";
 import { setContext } from "@apollo/client/link/context";
 
 const httpLink = createHttpLink({
-  uri: process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:5000/graphql", // Backend GraphQL endpoint
+  // Backend GraphQL endpoint
+  uri:
+    process.env.NEXT_PUBLIC_GRAPHQL_URL ||
+    `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4500"}/graphql`,
 });
 
 const authLink = setContext((_, { headers }) => {

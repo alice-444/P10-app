@@ -1,13 +1,5 @@
-import { useState, useEffect } from "react";
 import { DriverComparisonProps } from "@/lib/types/vote";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   BarChart,
   Bar,
@@ -19,35 +11,13 @@ import {
   Legend,
 } from "recharts";
 import { RiCloseLine } from "react-icons/ri";
-import { driverService } from "@/lib/services/driverService";
-import { DriverStats } from "@/lib/types/drivers";
 
 export const DriverComparison = ({
   drivers,
   onClose,
 }: DriverComparisonProps) => {
-  const [season, setSeason] = useState<string>("2024");
-  const [seasonData, setSeasonData] = useState<DriverStats[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchSeasonData = async () => {
-      setLoading(true);
-      try {
-        const stats = await driverService.getAllDriversStats();
-        setSeasonData(stats);
-      } catch (error) {
-        console.error("Error fetching driver stats:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchSeasonData();
-  }, [season]);
-
   const getDriverSeasonData = (driverId: string) => {
-    return seasonData.find(d => d.driverId === driverId)?.stats || {
+    return drivers.find(d => d.driverId === driverId)?.stats || {
       points: 0,
       wins: 0,
       podiums: 0,
@@ -106,27 +76,6 @@ export const DriverComparison = ({
           </Button>
         </div>
 
-        <div className="mb-8">
-          <label className="block text-lg font-medium mb-2 text-gray-700">Season</label>
-          <Select value={season} onValueChange={setSeason}>
-            <SelectTrigger className="w-full max-w-xs border-2 border-gray-200 rounded-full
-              focus:border-[var(--primary-red)] focus:ring-2 focus:ring-[var(--primary-red)]/20
-              hover:border-[var(--primary-red)]/50 transition-all duration-200
-              shadow-sm hover:shadow-md">
-              <SelectValue placeholder="Select a season" />
-            </SelectTrigger>
-            <SelectContent className="border-2 border-gray-200 rounded-2xl shadow-lg bg-white">
-              <SelectItem value="2024" className="hover:bg-[var(--primary-red)]/10 focus:bg-[var(--primary-red)]/10 text-gray-800">2024</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center items-center h-[400px]">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--primary-red)]"></div>
-          </div>
-        ) : (
-          <>
             <div className="h-[400px] mb-8 bg-gray-50 rounded-2xl p-4">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={comparisonData}>
@@ -228,8 +177,6 @@ export const DriverComparison = ({
                 );
               })}
             </div>
-          </>
-        )}
       </div>
     </div>
   );
