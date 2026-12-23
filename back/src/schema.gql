@@ -104,13 +104,10 @@ type League {
 type Mutation {
   createBet(createBetInput: CreateBetInput!): Bet!
   createLeague(createLeagueInput: CreateLeagueInput!): League!
-  createLeagueWithUserId(createLeagueInput: CreateLeagueInput!, userId: String!): League!
   createPilotteam(pilotId: String!, teamId: String!, year: String!): PilotTeam!
   createUser(createUserInput: CreateUserInput!): User!
   deleteLeague(leagueId: String!): DeleteLeagueResponse!
-  deleteLeagueWithUserId(leagueId: String!, userId: String!): DeleteLeagueResponse!
   joinLeague(joinLeague: JoinLeagueInput!): League!
-  joinLeagueWithUserId(joinLeagueInput: JoinLeagueInput!, userId: String!): League!
 }
 
 type Pilot {

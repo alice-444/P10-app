@@ -24,9 +24,11 @@ export class ClerkAuthGuard implements CanActivate {
       return true;
     }
 
-    // Obtenir le contexte GraphQL
-    const gqlContext = GqlExecutionContext.create(context);
-    const { req } = gqlContext.getContext();
+    // La requête n'est pas au même endroit en GraphQL et en REST
+    const req =
+      context.getType<string>() === 'graphql'
+        ? GqlExecutionContext.create(context).getContext().req
+        : context.switchToHttp().getRequest();
 
     // Extraire le token Authorization
     const authHeader = req.headers.authorization;

@@ -42,7 +42,9 @@ export class LeagueController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Create a new league only for authenticated users with Clerk',
-    description: 'Creates a new league with the authenticated user as admin',
+    deprecated: true,
+    description:
+      'Indisponible pour le moment : répond toujours 401, la route ne lit pas le jeton. Crée une league dont l\'utilisateur est administrateur.',
   })
   @ApiBody({
     type: CreateLeagueInput,
@@ -118,8 +120,9 @@ export class LeagueController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Join a league using its ID',
+    deprecated: true,
     description:
-      'Allows an authenticated user to join a league by its ID. A join code is required only if the league is private.',
+      'Indisponible pour le moment : répond toujours 401, la route ne lit pas le jeton. Le code n\'est requis que pour une league privée.',
   })
   @ApiBody({
     type: JoinLeagueInput,
@@ -168,102 +171,6 @@ export class LeagueController {
     return this.leagueService.joinLeague(joinLeagueInput, user.id);
   }
 
-  @Post('join-with-user-db/:userId')
-  @Public()
-  @ApiOperation({
-    summary: 'Join a league with specific user ID (development only)',
-    description:
-      'Development endpoint to join a league with a specific user without authentication',
-  })
-  @ApiParam({
-    name: 'userId',
-    type: String,
-    description: 'ID of the user in the database',
-  })
-  @ApiBody({
-    type: JoinLeagueInput,
-    examples: {
-      example: {
-        value: {
-          leagueId: '123e4567-e89b-12d3-a456-426614174000',
-          joinCode: 'CODE123', // Optionnel pour les leagues publiques
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 201,
-    description: 'Successfully joined the league',
-    type: League,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Already a member or invalid join code',
-  })
-  @ApiResponse({ status: 404, description: 'User or league not found' })
-  async joinLeagueWithUserId(
-    @Param('userId') userId: string,
-    @Body() joinLeagueInput: JoinLeagueInput,
-  ) {
-    // Vérifier si l'utilisateur existe
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user) {
-      throw new NotFoundException(`User with ID ${userId} not found`);
-    }
-
-    // Rejoindre la league avec l'ID utilisateur fourni
-    return this.leagueService.joinLeague(joinLeagueInput, userId);
-  }
-
-  @Post('with-user-db/:userId')
-  @Public()
-  @ApiOperation({
-    summary: 'Create league with specific user ID (development only)',
-    description:
-      'Development endpoint to create a league with a specific user as admin',
-  })
-  @ApiParam({
-    name: 'userId',
-    type: String,
-    description: 'ID of the user in the database',
-  })
-  @ApiBody({
-    type: CreateLeagueInput,
-    examples: {
-      example: {
-        value: {
-          name: 'League Pokémon',
-          private: true,
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 201,
-    description: 'League successfully created',
-    type: League,
-  })
-  @ApiResponse({ status: 404, description: 'User not found' })
-  async createLeagueWithUserId(
-    @Param('userId') userId: string,
-    @Body() createLeagueInput: CreateLeagueInput,
-  ) {
-    // Check if user exists
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user) {
-      throw new NotFoundException(`User with ID ${userId} not found`);
-    }
-
-    // Create league with the provided user ID
-    return this.leagueService.createLeague(createLeagueInput, userId);
-  }
-
   @Get(':id')
   @Public()
   @ApiOperation({
@@ -295,8 +202,9 @@ export class LeagueController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Delete a league',
+    deprecated: true,
     description:
-      'Deletes a league. Only the admin of the league can delete it.',
+      'Indisponible pour le moment : répond toujours 401, la route ne lit pas le jeton. Seul l\'administrateur peut supprimer la league.',
   })
   @ApiParam({ name: 'id', description: 'League ID' })
   @ApiResponse({
@@ -340,58 +248,5 @@ export class LeagueController {
 
     // Delete the league
     return this.leagueService.deleteLeague(leagueId, user.id);
-  }
-
-  @Delete('with-user-db/:leagueId/:userId')
-  @Public()
-  @ApiOperation({
-    summary: 'Delete league with specific user ID (development only)',
-    description:
-      'Development endpoint to delete a league with a specific user without authentication',
-  })
-  @ApiParam({
-    name: 'leagueId',
-    type: String,
-    description: 'ID of the league to delete',
-  })
-  @ApiParam({
-    name: 'userId',
-    type: String,
-    description: 'ID of the user in the database (should be admin)',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'League successfully deleted',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        message: {
-          type: 'string',
-          example: 'League "My League" successfully deleted',
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Only the league admin can delete the league',
-  })
-  @ApiResponse({ status: 404, description: 'User or league not found' })
-  async deleteLeagueWithUserId(
-    @Param('leagueId') leagueId: string,
-    @Param('userId') userId: string,
-  ) {
-    // Vérifier si l'utilisateur existe
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user) {
-      throw new NotFoundException(`User with ID ${userId} not found`);
-    }
-
-    // Supprimer la league
-    return this.leagueService.deleteLeague(leagueId, userId);
   }
 }

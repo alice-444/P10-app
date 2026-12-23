@@ -48,26 +48,6 @@ export class LeagueResolver {
     return this.leagueService.createLeague(createLeagueInput, user.id);
   }
 
-  // Méthode de développement pour créer une ligue avec un ID utilisateur spécifique
-  @Public()
-  @Mutation(() => League)
-  async createLeagueWithUserId(
-    @Args('createLeagueInput') createLeagueInput: CreateLeagueInput,
-    @Args('userId', { type: () => String }) clerkId: string, // Renommé pour plus de clarté
-  ): Promise<League> {
-    // Vérifier si l'utilisateur existe par clerkId au lieu de id
-    const user = await this.prisma.user.findUnique({
-      where: { clerkId: clerkId }, // Utiliser clerkId au lieu de id
-    });
-
-    if (!user) {
-      throw new Error(`Utilisateur avec clerkId ${clerkId} non trouvé`);
-    }
-
-    // Créer la ligue avec l'ID utilisateur de la base de données
-    return this.leagueService.createLeague(createLeagueInput, user.id);
-  }
-
   @Public()
   @Query(() => [League])
   async getAllLeagues(): Promise<League[]> {
@@ -109,25 +89,6 @@ export class LeagueResolver {
   }
 
   @Public()
-  @Mutation(() => League)
-  async joinLeagueWithUserId(
-    @Args('joinLeagueInput') joinLeagueInput: JoinLeagueInput,
-    @Args('userId', { type: () => String }) userId: string,
-  ): Promise<League> {
-    // Vérifier si l'utilisateur existe
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user) {
-      throw new Error(`Utilisateur avec ID ${userId} non trouvé`);
-    }
-
-    // Rejoindre la ligue avec l'ID utilisateur fourni
-    return this.leagueService.joinLeague(joinLeagueInput, userId);
-  }
-
-  @Public()
   @Mutation(() => DeleteLeagueResponse)
   async deleteLeague(
     @Args('leagueId', { type: () => String }) leagueId: string,
@@ -151,24 +112,5 @@ export class LeagueResolver {
 
     // Delete the league
     return this.leagueService.deleteLeague(leagueId, user.id);
-  }
-
-  @Public()
-  @Mutation(() => DeleteLeagueResponse)
-  async deleteLeagueWithUserId(
-    @Args('leagueId', { type: () => String }) leagueId: string,
-    @Args('userId', { type: () => String }) userId: string,
-  ): Promise<{ success: boolean; message: string }> {
-    // Find the user
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user) {
-      throw new Error(`User with ID ${userId} not found`);
-    }
-
-    // Delete the league
-    return this.leagueService.deleteLeague(leagueId, userId);
   }
 }
