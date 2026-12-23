@@ -25,6 +25,7 @@ Most F1 betting apps focus on the podium. P10-app is unique: here, the real chal
 This twist makes every race unpredictable, fun, and gives everyone a chance to win—right until the last lap.
 
 ## 📑 Table of Contents
+
 - [P10-app ��️](#p10-app-️)
   - [💡 Why this project?](#-why-this-project)
   - [📑 Table of Contents](#-table-of-contents)
@@ -61,6 +62,7 @@ This twist makes every race unpredictable, fun, and gives everyone a chance to w
 ## 🛠️ Technologies
 
 ### Backend
+
 - **API:** Node.js with TypeScript
 - **GraphQL:** Express + Apollo
 - **Authentication:** Clerk
@@ -70,6 +72,7 @@ This twist makes every race unpredictable, fun, and gives everyone a chance to w
 - **Code Quality:** SonarQube
 
 ### Frontend
+
 - **Framework:** Next.js
 - **Styling:** Tailwind CSS
 - **Components:** ShadCN
@@ -78,12 +81,14 @@ This twist makes every race unpredictable, fun, and gives everyone a chance to w
 - **Icons:** Lucide React, React Icons
 
 ### DevOps
+
 - **Versioning:** GitHub Flow
 - **CI/CD:** GitHub Actions
 - **Main Branch:** Protected
 - **Containerization:** Docker
 
 ### Development Tools
+
 - **Formatting:** Prettier
 - **Linting:** ESLint
 - **Package Manager:** npm
@@ -143,6 +148,3 @@ P10-app/
 │   
 └── docker/              # Docker configuration
 ```
-
-
-
