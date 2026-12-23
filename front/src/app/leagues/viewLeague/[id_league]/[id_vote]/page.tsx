@@ -67,6 +67,7 @@ const VotePage = () => {
     nextRace,
     loading: nextRaceLoading,
     error: nextRaceError,
+    seasonOver,
   } = useNextRace();
 
   const {
@@ -195,6 +196,11 @@ const VotePage = () => {
         voteDeadline={voteDeadline}
         totalParticipants={totalParticipants}
       />
+      {seasonOver && (
+        <p className="text-center text-lg text-gray-600">
+          Season finished. Voting reopens when the next calendar is published.
+        </p>
+      )}
       <div className="my-4 sm:my-6 md:my-8" />
       <VoteTabs activeTab={tab} onTabChange={setTab} />
       <div className="mb-4 sm:mb-6 md:mb-8" />

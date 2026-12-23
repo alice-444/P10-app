@@ -3,8 +3,6 @@ import { PrismaService } from 'src/prisma.service';
 import { Bet, CreateBetInput } from './bet.graphmodel';
 import { UUID } from 'crypto';
 import { UserService } from 'src/user/user.service';
-// import { GrandprixService } from 'src/grandprix/grandprix.service';
-// import { PilotService } from 'src/pilot/pilot.service';
 
 @Injectable()
 export class BetService {

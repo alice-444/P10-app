@@ -68,6 +68,10 @@ model Pilot {
   grandPrixId      String?
   GrandPrixRanking GrandPrixRanking[]
   Bet              Bet[]
+  externalId       String?            @unique // driverId Jolpica
+  number           Int?
+  points           Float              @default(0) // classement officiel, sprints inclus
+  wins             Int                @default(0)
 }
 
 model Team {
@@ -76,6 +80,7 @@ model Team {
   logo      String?
   color     String?
   PilotTeam PilotTeam[]
+  externalId String?     @unique // constructorId Jolpica
 }
 
 model PilotTeam {
@@ -85,18 +90,24 @@ model PilotTeam {
   teamId  String
   team    Team   @relation(fields: [teamId], references: [id])
   year    String
+
+  @@unique([pilotId, teamId, year])
 }
 
 model GrandPrix {
   id      String             @id @default(uuid())
   season  String
   date    String
-  time    String
+  time    String?
   trackId String
   track   Track              @relation(fields: [trackId], references: [id])
   pilots  Pilot[]
   ranking GrandPrixRanking[]
   Bet     Bet[]
+  round   Int?
+  name    String?
+
+  @@unique([season, round])
 }
 
 model Track {
@@ -106,6 +117,8 @@ model Track {
   pictureCountry String?
   pictureTrack   String?
   GrandPrix      GrandPrix[]
+  externalId     String?     @unique // circuitId Jolpica
+  locality       String?
 }
 
 model GrandPrixRanking {
@@ -116,6 +129,12 @@ model GrandPrixRanking {
   pilot       Pilot     @relation(fields: [pilotId], references: [id])
   isDNF       Boolean
   position    Int
+  grid          Int?
+  status        String?
+  fastestLapRank Int?
+  teamId        String?
+
+  @@unique([grandPrixId, pilotId])
 }
 
 model Bet {
