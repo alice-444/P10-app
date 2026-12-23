@@ -89,7 +89,11 @@ export class F1SyncService implements OnModuleInit, OnModuleDestroy {
 
   private async syncResults() {
     const missing = await this.prisma.grandPrix.findMany({
-      where: { ranking: { none: {} }, round: { not: null } },
+      where: {
+        round: { not: null },
+        // Jamais chargée, ou chargée avant l'enregistrement des points
+        OR: [{ ranking: { none: {} } }, { ranking: { some: { points: null } } }],
+      },
       orderBy: [{ season: 'asc' }, { round: 'asc' }],
     });
 
@@ -105,10 +109,15 @@ export class F1SyncService implements OnModuleInit, OnModuleDestroy {
         lines.push(await this.toRankingLine(result, gp.season));
       }
       // Toute la course d'un coup : pas de classement à moitié enregistré.
-      await this.prisma.grandPrixRanking.createMany({
-        data: lines.map((line) => ({ ...line, grandPrixId: gp.id })),
-        skipDuplicates: true,
-      });
+      await this.prisma.$transaction([
+        this.prisma.grandPrixRanking.deleteMany({
+          where: { grandPrixId: gp.id },
+        }),
+        this.prisma.grandPrixRanking.createMany({
+          data: lines.map((line) => ({ ...line, grandPrixId: gp.id })),
+          skipDuplicates: true,
+        }),
+      ]);
       this.standingsOutdated = true;
     }
 
@@ -152,6 +161,7 @@ export class F1SyncService implements OnModuleInit, OnModuleDestroy {
       // positionText vaut "R", "D"... quand le pilote n'est pas classé
       isDNF: Number.isNaN(Number(result.positionText)),
       grid: Number(result.grid),
+      points: Number(result.points),
       status: result.status,
       fastestLapRank: Number(result.FastestLap?.rank) || null,
     };

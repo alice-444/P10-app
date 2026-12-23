@@ -1,7 +1,7 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../decorators/public.decorator';
-import { DriverSummary, Race } from './f1.graphmodel';
+import { DriverSummary, Race, RaceResult } from './f1.graphmodel';
 import { F1Service } from './f1.service';
 
 @ApiTags('F1')
@@ -26,6 +26,16 @@ export class F1Controller {
   @ApiOkResponse({ type: Race })
   nextRace(): Promise<Race | null> {
     return this.f1Service.getNextRace();
+  }
+
+  @Get('races/:id/results')
+  @ApiOperation({
+    summary: 'Classement d\'une course',
+    description: 'Liste vide tant que les résultats ne sont pas publiés.',
+  })
+  @ApiOkResponse({ type: [RaceResult] })
+  raceResults(@Param('id') id: string): Promise<RaceResult[]> {
+    return this.f1Service.getRaceResults(id);
   }
 
   @Get('drivers')

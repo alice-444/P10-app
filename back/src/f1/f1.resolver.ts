@@ -1,6 +1,6 @@
-import { Query, Resolver } from '@nestjs/graphql';
+import { Args, Query, Resolver } from '@nestjs/graphql';
 import { Public } from '../decorators/public.decorator';
-import { DriverSummary, Race } from './f1.graphmodel';
+import { DriverSummary, Race, RaceResult } from './f1.graphmodel';
 import { F1Service } from './f1.service';
 
 @Public()
@@ -16,6 +16,13 @@ export class F1Resolver {
   @Query(() => Race, { nullable: true })
   nextRace(): Promise<Race | null> {
     return this.f1Service.getNextRace();
+  }
+
+  @Query(() => [RaceResult])
+  raceResults(
+    @Args('raceId', { type: () => String }) raceId: string,
+  ): Promise<RaceResult[]> {
+    return this.f1Service.getRaceResults(raceId);
   }
 
   @Query(() => [DriverSummary])

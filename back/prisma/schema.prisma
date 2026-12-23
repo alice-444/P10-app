@@ -132,6 +132,7 @@ model GrandPrixRanking {
   grid          Int?
   status        String?
   fastestLapRank Int?
+  points         Float? // points marqués pendant la course
   teamId        String?
 
   @@unique([grandPrixId, pilotId])

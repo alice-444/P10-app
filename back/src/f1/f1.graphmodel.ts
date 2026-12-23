@@ -68,3 +68,24 @@ export class DriverSummary {
   @Field(() => DriverStatsValues)
   stats: DriverStatsValues;
 }
+
+@ObjectType()
+export class RaceResult {
+  @Field(() => Int)
+  position: number;
+
+  @Field(() => Int, { nullable: true })
+  number?: number;
+
+  @Field(() => String)
+  driver: string;
+
+  @Field(() => String)
+  team: string;
+
+  @Field(() => Float)
+  points: number;
+
+  @Field(() => Boolean)
+  isDNF: boolean;
+}

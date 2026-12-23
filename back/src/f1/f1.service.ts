@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { Race, DriverSummary } from './f1.graphmodel';
+import { Race, DriverSummary, RaceResult } from './f1.graphmodel';
 import { driverForm } from './f1.stats';
 
 /** Lecture seule, depuis la base : aucune requête externe ici. */
@@ -36,6 +36,26 @@ export class F1Service {
         (r) => new Date(`${r.date}T${r.time || '23:59:59Z'}`).getTime() > now,
       ) ?? null
     );
+  }
+
+  /** Classement d'une course ; vide tant que les résultats ne sont pas publiés. */
+  async getRaceResults(raceId: string): Promise<RaceResult[]> {
+    const lines = await this.prisma.grandPrixRanking.findMany({
+      where: { grandPrixId: raceId },
+      include: { pilot: true },
+      orderBy: { position: 'asc' },
+    });
+    const teams = await this.prisma.team.findMany();
+    const teamNames = new Map(teams.map((t) => [t.id, t.name]));
+
+    return lines.map((line) => ({
+      position: line.position,
+      number: line.pilot.number,
+      driver: line.pilot.name,
+      team: teamNames.get(line.teamId) ?? '',
+      points: line.points ?? 0,
+      isDNF: line.isDNF,
+    }));
   }
 
   /** Pilotes de la dernière saison ayant des résultats. */

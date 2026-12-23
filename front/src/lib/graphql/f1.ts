@@ -77,3 +77,29 @@ export interface NextRaceResponse {
 export interface DriversResponse {
   drivers: DriverStats[];
 }
+
+export interface RaceResult {
+  position: number;
+  number: number | null;
+  driver: string;
+  team: string;
+  points: number;
+  isDNF: boolean;
+}
+
+export const GET_RACE_RESULTS = gql`
+  query RaceResults($raceId: String!) {
+    raceResults(raceId: $raceId) {
+      position
+      number
+      driver
+      team
+      points
+      isDNF
+    }
+  }
+`;
+
+export interface RaceResultsResponse {
+  raceResults: RaceResult[];
+}
