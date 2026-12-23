@@ -16,7 +16,7 @@ async function bootstrap() {
   // Setup Swagger
   const config = new DocumentBuilder()
     .setTitle('P10 ♥︎ API Documentation 🚀')
-    .setDescription('Description of the different endpoints of the P10 API')
+    .setDescription('Endpoints REST de l\'API P10. Le front utilise GraphQL (/graphql).')
     .setVersion('1.0')
     .addBearerAuth()
     .build();

@@ -76,7 +76,9 @@ const NextRaceCard = memo(function NextRaceCard({
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
-  const { nextRace } = useNextRace();
+  const { nextRace, seasonOver } = useNextRace();
+  const nextRaceName = seasonOver ? "Season finished" : nextRace.name;
+  const nextRaceDate = seasonOver ? "Calendar coming soon" : nextRace.date;
 
   return (
     <footer className="relative bg-neutral-900 backdrop-blur-md border-t border-[var(--primary-red)] text-[var(--primary-white)] text-[15px] shadow-lg">
@@ -117,7 +119,7 @@ const Footer = () => {
                   </Link>
                 ))}
               </nav>
-              <NextRaceCard name={nextRace?.name} date={nextRace?.date} />
+              <NextRaceCard name={nextRaceName} date={nextRaceDate} />
             </div>
 
             <div className="hidden lg:flex flex-col items-center justify-center">
@@ -138,7 +140,7 @@ const Footer = () => {
             </div>
 
             <div className="hidden lg:flex flex-col items-end gap-2 text-right">
-              <NextRaceCard name={nextRace?.name} date={nextRace?.date} />
+              <NextRaceCard name={nextRaceName} date={nextRaceDate} />
 
             </div>
           </div>

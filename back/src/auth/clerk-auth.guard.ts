@@ -19,29 +19,22 @@ export class ClerkAuthGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    console.log('🔒 ClerkAuthGuard.canActivate() called');
-    console.log('=== CLERK AUTH GUARD DEBUG ===');
-    console.log('Is public route:', isPublic);
-
     // Si c'est une route publique, permettre l'accès sans token
     if (isPublic) {
-      console.log('Processing public route - access granted');
       return true;
     }
 
-    // Obtenir le contexte GraphQL
-    const gqlContext = GqlExecutionContext.create(context);
-    const { req } = gqlContext.getContext();
+    // La requête n'est pas au même endroit en GraphQL et en REST
+    const req =
+      context.getType<string>() === 'graphql'
+        ? GqlExecutionContext.create(context).getContext().req
+        : context.switchToHttp().getRequest();
 
     // Extraire le token Authorization
     const authHeader = req.headers.authorization;
     const token = authHeader?.replace('Bearer ', '');
 
-    console.log('Token found:', !!token);
-    console.log('Auth header:', authHeader ? 'Present' : 'Missing');
-
     if (!token) {
-      console.log('No token provided for protected route');
       throw new UnauthorizedException('No authentication token provided');
     }
 
@@ -60,14 +53,8 @@ export class ClerkAuthGuard implements CanActivate {
         ...decodedToken,
       };
 
-      console.log('=== DEBUG CONTEXT ===');
-      console.log('context.req.user:', req.user);
-      console.log('context.req.auth:', req.auth);
-      console.log('=== END DEBUG ===');
-
       return true;
     } catch (error) {
-      console.log('Token validation failed:', error.message);
       throw new UnauthorizedException('Invalid authentication token');
     }
   }

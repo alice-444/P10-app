@@ -68,7 +68,9 @@ const Racing = () => {
               className="text-4xl md:text-4xl font-bold text-gray-900 mb-6"
             >
               <span className="text-red-600 block mb-2">PREDICT THE 10TH</span>
-              {nextRace.nextRace?.name || "Loading..."}
+              {nextRace.seasonOver
+                ? "Season finished"
+                : nextRace.nextRace.name || "Loading..."}
             </motion.h2>
 
             <p className="text-gray-600 text-lg leading-relaxed mb-4">
@@ -91,7 +93,9 @@ const Racing = () => {
                   ))
                 ) : (
                   <div className="bg-red-100 px-4 py-2 rounded-2xl text-red-600 flex items-center">
-                    BETS CLOSED - RACE IN PROGRESS!
+                    {nextRace.seasonOver
+                      ? "NEXT CALENDAR COMING SOON"
+                      : "BETS CLOSED - RACE IN PROGRESS!"}
                   </div>
                 )}
               </div>

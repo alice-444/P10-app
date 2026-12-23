@@ -1,82 +1,61 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useQuery } from "@apollo/client/react";
 import { RacingTabs } from "@/components/Racings/RacingTabs";
 import { RacingList } from "@/components/Racings/RacingList";
 import { Pagination } from "@/components/Racings/Pagination";
 import { SearchInput } from "@/components/Racings/SearchInput";
 import { SeasonFilter } from "@/components/Racings/SeasonFilter";
-import { ergastService } from "@/lib/services/ergastService";
+import { GET_RACES, Race, RacesResponse } from "@/lib/graphql/f1";
 import { GrandPrix } from "@/lib/types/racing";
 import LoadingScreen from "@/components/common/LoadingScreen";
 
 const ITEMS_PER_PAGE = 12;
+
+const toGrandPrix = (race: Race): GrandPrix => ({
+  id: race.id,
+  date: race.date,
+  time: race.time ?? "TBD",
+  season: race.season,
+  track: {
+    id: race.id,
+    name: race.circuitName,
+    country: race.country,
+    city: race.locality,
+    length: 0,
+    numberOfLaps: 0,
+    recordLap: "",
+    recordHolder: "",
+    firstGrandPrix: 0,
+    lapRecord: "",
+    circuitLength: "",
+    raceDistance: "",
+    imageUrl: "",
+  },
+  status: "Scheduled",
+  type: "Race",
+});
 
 export default function Racing() {
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
   const [season, setSeason] = useState("");
-  const [grandPrixList, setGrandPrixList] = useState<GrandPrix[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, loading, error } = useQuery<RacesResponse>(GET_RACES);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        if (tab === "upcoming") {
-          const ergastRaces = await ergastService.getRaces(season || undefined);
-          const currentDate = new Date();
-
-          const upcomingRaces = ergastRaces
-            .filter((race) => new Date(race.date) >= currentDate)
-            .map((race) => ({
-              id: race.round,
-              date: race.date,
-              time: "TBD",
-              season: race.season,
-              track: {
-                id: race.Circuit.circuitId,
-                name: race.Circuit.circuitName,
-                country: race.Circuit.Location.country,
-                city: race.Circuit.Location.locality,
-                length: Number(race.circuitInfo?.length) || 0,
-                numberOfLaps: Number(race.circuitInfo?.numberOfLaps) || 0,
-                recordLap: race.circuitInfo?.lapRecord?.time || "",
-                recordHolder: race.circuitInfo?.lapRecord?.driver || "",
-                firstGrandPrix: 0,
-                lapRecord: race.circuitInfo?.lapRecord?.time || "",
-                circuitLength: race.circuitInfo?.length || "",
-                raceDistance: "",
-                imageUrl: "",
-              },
-              status: "Scheduled",
-              type: "Race",
-            }));
-
-          setGrandPrixList(upcomingRaces);
-        } else {
-          setGrandPrixList([]);
-        }
-      } catch (err) {
-        setError("Failed to fetch racing data");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [tab, season]);
+  const today = new Date().toISOString().slice(0, 10);
+  const grandPrixList = (data?.races ?? [])
+    .filter((race) =>
+      tab === "upcoming" ? race.date >= today : race.date < today
+    )
+    .map(toGrandPrix);
+  // Les courses passées s'affichent de la plus récente à la plus ancienne
+  if (tab === "past") grandPrixList.reverse();
 
   const allPastSeasons = Array.from(
     new Set(
-      grandPrixList
-        .filter((gp) => new Date(gp.date) < new Date())
-        .map((gp) => gp.season)
+      grandPrixList.map((gp) => gp.season)
     )
   )
     .sort()
@@ -112,7 +91,7 @@ export default function Racing() {
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-xl text-red-600">{error}</div>
+        <div className="text-xl text-red-600">Failed to fetch racing data</div>
       </div>
     );
   }
@@ -146,6 +125,12 @@ export default function Racing() {
             </div>
           )}
         </div>
+
+        {tab === "upcoming" && grandPrixList.length === 0 && (
+          <p className="text-center text-lg text-gray-600">
+            Season finished. The next calendar is coming soon.
+          </p>
+        )}
 
         <RacingList grandPrixList={paginatedRaces} isPast={tab === "past"} />
 

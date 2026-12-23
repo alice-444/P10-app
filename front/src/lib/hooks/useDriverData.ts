@@ -1,14 +1,18 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { DriverStats } from "@/lib/types/drivers";
 import { FilterOptions } from "@/lib/types/vote";
-import { driverService } from "@/lib/services/driverService";
-import { f1Service } from "@/lib/services/f1Service";
-import { Driver, Position } from "@/lib/types/racing";
+import { useQuery } from "@apollo/client/react";
+import { DriversResponse, GET_DRIVERS } from "@/lib/graphql/f1";
+
+const NO_DRIVERS: DriverStats[] = [];
 
 export function useDriverData() {
-  const [drivers, setDrivers] = useState<DriverStats[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, loading, error: queryError } =
+    useQuery<DriversResponse>(GET_DRIVERS);
+  const drivers = data?.drivers ?? NO_DRIVERS;
+  const error = queryError
+    ? "Erreur lors du chargement des données des pilotes."
+    : null;
   const [filters, setFilters] = useState<FilterOptions>({
     search: "",
     sortBy: "averagePosition",
@@ -19,52 +23,6 @@ export function useDriverData() {
   });
   const [currentPage, setCurrentPage] = useState(1);
   const driversPerPage = 6;
-
-  useEffect(() => {
-    const loadDrivers = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const driversStats = await driverService.getAllDriversStats();
-
-        const sessions = await f1Service.getSessions("2025");
-        const raceSession = sessions.find((s) => s.type === "race");
-        let positions: Position[] = [];
-        let f1Drivers: Driver[] = [];
-
-        if (raceSession) {
-          positions = await f1Service.getPositions(String(raceSession.id));
-          f1Drivers = await f1Service.getDrivers(String(raceSession.id));
-        }
-
-        const driverIdToNumber: Record<string, number> = {};
-        f1Drivers.forEach((d) => {
-          const ergastDriver = driversStats.find((ds) => ds.name === d.name);
-          if (ergastDriver) {
-            driverIdToNumber[ergastDriver.driverId] = d.number;
-          }
-        });
-
-        const enrichedDrivers = driversStats.map((driver) => {
-          const pos = positions.find((p) => p.driverId === driver.driverId);
-          return {
-            ...driver,
-            racePosition: pos ? pos.position : null,
-          };
-        });
-
-        setDrivers(enrichedDrivers);
-      } catch (err) {
-        setError("Erreur lors du chargement des données des pilotes.");
-        console.error("Error loading driver data:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadDrivers();
-  }, []);
 
   const filteredAndSortedDrivers = useMemo(() => {
     return drivers
