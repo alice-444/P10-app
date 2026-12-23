@@ -11,7 +11,6 @@ import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { CreateLeagueProps } from "@/lib/types/leagues";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
 import { IoClose } from "react-icons/io5";
 
 export const CreateLeague = ({
@@ -19,7 +18,6 @@ export const CreateLeague = ({
   onClose,
   onCreate,
 }: CreateLeagueProps) => {
-  const router = useRouter();
   const [leagueName, setLeagueName] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
 
@@ -31,13 +29,8 @@ export const CreateLeague = ({
       return;
     }
 
-    try {
-      await onCreate({ name: leagueName, isPrivate });
-      toast.success("League successfully created!");
-      router.push("/leagues/viewLeague");
-    } catch {
-      toast.error("Validation errors");
-    }
+    // Les messages et la redirection sont gérés par le parent
+    await onCreate({ name: leagueName, isPrivate });
   };
 
   return (

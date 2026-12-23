@@ -4,11 +4,12 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { Participant } from "@/lib/types/leagues";
 import { GiRaceCar } from "react-icons/gi";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { useQuery } from "@apollo/client/react";
-import { gql } from "@apollo/client";
+import { GET_LEAGUE, GetLeagueResponse } from "@/lib/graphql/leagues";
+import { formatRemainingTime, getRaceStart } from "@/lib/utils/dateAndTime";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/Leagues/ViewLeagues/Header";
 import Ranking from "@/components/Leagues/ViewLeagues/Ranking";
@@ -19,27 +20,6 @@ import EditLeagueName from "@/components/Leagues/ViewLeagues/pop-up/EditLeagueNa
 import ParticipantsList from "@/components/Leagues/ViewLeagues/ParticipantsList";
 import { useNextRace } from "@/lib/hooks/useNextRace";
 import LoadingScreen from "@/components/common/LoadingScreen";
-
-const GET_LEAGUE = gql`
-  query ExampleQuery($input: GetLeagueInput!) {
-    getLeague(input: $input) {
-      name
-      members {
-        username
-      }
-    }
-  }
-`;
-
-// Interface pour la réponse GraphQL
-interface GetLeagueResponse {
-  getLeague: {
-    name: string;
-    members: Array<{
-      username: string;
-    }>;
-  };
-}
 
 const ViewLeague = () => {
   const { user, isLoaded: userLoaded } = useUser();
@@ -63,110 +43,42 @@ const ViewLeague = () => {
   });
 
   const [timeLeft, setTimeLeft] = useState(3600);
-  const [participants, setParticipants] = useState<Participant[]>([]);
   const [isAddMemberModalOpen, setIsAddMemberModalOpen] = useState(false);
   const [isExitLeagueModalOpen, setIsExitLeagueModalOpen] = useState(false);
   const [isEditLeagueNameModalOpen, setIsEditLeagueNameModalOpen] =
     useState(false);
 
-  const calculateTimeLeft = useCallback(() => {
-    if (!nextRace?.date) {
-      console.error("No nextRace.date provided");
-      return 0;
-    }
-
-    try {
-      console.log('DEBUG nextRace.date:', nextRace.date, 'nextRace.time:', nextRace.time);
-
-      // Vérification du format de la date
-      if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(nextRace.date)) {
-        console.error("nextRace.date is not in YYYY-MM-DD format:", nextRace.date);
-        return 0;
-      }
-
-      let timeStr = nextRace.time?.replace(/Z$/, "");
-
-      if (!timeStr || !/^[0-9]{2}:[0-9]{2}(:[0-9]{2})?$/.test(timeStr)) {
-        timeStr = "00:00:00";
-      } else if (timeStr.length === 5) {
-        timeStr = timeStr + ":00";
-      }
-
-      const raceDateTime = new Date(`${nextRace.date}T${timeStr}Z`);
-      const now = new Date();
-
-      console.log('raceDateTime:', raceDateTime, 'now:', now);
-
-      if (isNaN(raceDateTime.getTime())) {
-        console.error("Invalid race date/time:", { date: nextRace.date, time: timeStr });
-        return 0;
-      }
-
-      const diff = Math.max(0, Math.floor((raceDateTime.getTime() - now.getTime()) / 1000));
-      return diff;
-    } catch (error) {
-      console.error("Error calculating time left:", error);
-      return 0;
-    }
-  }, [nextRace?.date, nextRace?.time]);
-
-  // Update timer every second
+  // Compte à rebours jusqu'au départ, mis à jour chaque seconde
   useEffect(() => {
-    const initialTimeLeft = calculateTimeLeft();
-    setTimeLeft(initialTimeLeft);
-    
-    const interval = setInterval(() => {
-      setTimeLeft(() => {
-        const newTimeLeft = calculateTimeLeft();
-        return newTimeLeft > 0 ? newTimeLeft : 0;
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [calculateTimeLeft]);
-
-  const formatTime = (seconds: number) => {
-    if (seconds <= 0) return "0d 0h 0m 0s";
-    
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor((seconds % 86400) / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = Math.floor(seconds % 60);
-
-    return `${days}d ${hours}h ${minutes}m ${secs}s`;
-  };
-
-  useEffect(() => {
-    if (leagueData && userLoaded && user) {
-      // Transformer les membres de la league en participants
-      const leagueParticipants: Participant[] =
-        leagueData.getLeague.members.map(
-          (member: { username: string }, index: number) => ({
-            id: `${index + 1}`,
-            name: member.username,
-            score: Math.floor(Math.random() * 300), // Score temporaire
-            hasVoted: false,
-            avatar: "", // Avatar par défaut
-          })
-        );
-
-      // Ajouter l'utilisateur actuel s'il n'est pas déjà dans la liste
-      const currentUserExists = leagueParticipants.some(
-        (p) => p.name === (user.username || "Racer")
+    const start = getRaceStart(nextRace.date, nextRace.time);
+    const update = () =>
+      setTimeLeft(
+        start ? Math.max(0, Math.floor((start.getTime() - Date.now()) / 1000)) : 0
       );
-      if (!currentUserExists) {
-        leagueParticipants.unshift({
-          id: user.id,
-          name: user.username || "Racer",
-          score: 0,
-          hasVoted: false,
-          avatar: user.imageUrl,
-        });
-      }
+    update();
+    const interval = setInterval(update, 1000);
+    return () => clearInterval(interval);
+  }, [nextRace.date, nextRace.time]);
 
-      setParticipants(leagueParticipants);
+  const participants: Participant[] = useMemo(() => {
+    if (!leagueData || !user) return [];
+    const userName = user.username || "Racer";
+    const members = leagueData.getLeague.members.map((member, index) => {
+      // L'utilisateur connecté garde son id Clerk pour être retrouvé plus bas
+      const isCurrentUser = member.username === userName;
+      return {
+        id: isCurrentUser ? user.id : `${index + 1}`,
+        name: member.username,
+        score: 0, // pas encore de calcul des points
+        hasVoted: false,
+        avatar: isCurrentUser ? user.imageUrl : "",
+      };
+    });
+    if (!members.some((m) => m.id === user.id)) {
+      members.unshift({ id: user.id, name: userName, score: 0, hasVoted: false, avatar: user.imageUrl });
     }
-  }, [leagueData, userLoaded, user]);
+    return members;
+  }, [leagueData, user]);
 
   const handleVote = () => {
     if (leagueId) {
@@ -225,10 +137,10 @@ const ViewLeague = () => {
       <Header
         league={{
           name: leagueData?.getLeague?.name || "Racing League",
-          type: "public",
+          type: leagueData?.getLeague?.private ? "private" : "public",
         }}
         timeLeft={timeLeft}
-        formatTime={formatTime}
+        formatTime={formatRemainingTime}
         handleAddMembers={handleAddMembers}
         handleLeaveLeague={handleLeaveLeague}
         handleEditLeagueName={handleEditLeagueName}
@@ -250,7 +162,7 @@ const ViewLeague = () => {
             )}
             {timeLeft > 0 && (
               <div className="mt-2 text-sm text-gray-600">
-                Time until race: {formatTime(timeLeft)}
+                Time until race: {formatRemainingTime(timeLeft)}
               </div>
             )}
           </div>

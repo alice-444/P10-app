@@ -2,42 +2,13 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@apollo/client/react";
-import { gql } from "@apollo/client";
+import { GET_ALL_LEAGUES, GetAllLeaguesResponse } from "@/lib/graphql/leagues";
 import type { League } from "@/lib/types/leagues";
 import Header from "@/components/Leagues/Header";
 import ReadyToRace from "@/components/Leagues/ReadyToRace";
 import LeagueSection from "@/components/Leagues/LeagueSection";
 import { useRouter } from "next/navigation";
 import LoadingScreen from "@/components/common/LoadingScreen";
-
-// Requête GraphQL
-const GET_ALL_LEAGUES = gql`
-  query GetAllLeagues {
-    getAllLeagues {
-      id
-      name
-      private
-      members {
-        username
-      }
-    }
-  }
-`;
-
-// Interface pour les données GraphQL
-interface GraphQLLeague {
-  id: string;
-  name: string;
-  private: boolean;
-  members: Array<{
-    username: string;
-  }>;
-}
-
-// Interface pour la réponse GraphQL
-interface GetAllLeaguesResponse {
-  getAllLeagues: GraphQLLeague[];
-}
 
 export default function Leagues() {
   const router = useRouter();
@@ -49,31 +20,22 @@ export default function Leagues() {
   });
 
   // Transformation des données GraphQL vers le format League
-  const leagues: League[] = useMemo(() => {
-    if (!data?.getAllLeagues) return [];
+  const leagues: League[] = useMemo(
+    () =>
+      (data?.getAllLeagues ?? []).map((league, index) => ({
+        id: league.id,
+        name: league.name,
+        members: league.members.length,
+        points: 0, // À ajuster selon vos besoins
+        position: index + 1, // Position basée sur l'ordre
+        type: league.private ? "private" : "public",
+        onClick: () => router.push(`/leagues/viewLeague/${encodeURIComponent(league.id)}`),
+      })),
+    [data, router]
+  );
 
-    return data.getAllLeagues.map((gqlLeague: GraphQLLeague, index: number) => ({
-      id: gqlLeague.id,
-      name: gqlLeague.name,
-      members: gqlLeague.members.length,
-      points: 0, // À ajuster selon vos besoins
-      position: index + 1, // Position basée sur l'ordre
-      type: gqlLeague.private ? "private" : "public",
-    }));
-  }, [data]);
-
-  const publicLeagues = useMemo(() => leagues.filter((l) => l.type === "public"), [leagues]);
-  const privateLeagues = useMemo(() => leagues.filter((l) => l.type === "private"), [leagues]);
-
-  const publicLeaguesWithClick = publicLeagues.map((league) => ({
-    ...league,
-    onClick: () => router.push(`/leagues/viewLeague/${encodeURIComponent(league.id || league.name)}`),
-  }));
-
-  const privateLeaguesWithClick = privateLeagues.map((league) => ({
-    ...league,
-    onClick: () => router.push(`/leagues/viewLeague/${encodeURIComponent(league.id || league.name)}`),
-  }));
+  const publicLeagues = leagues.filter((l) => l.type === "public");
+  const privateLeagues = leagues.filter((l) => l.type === "private");
 
   if (loading) {
     return <LoadingScreen message="Loading leagues..." />;
@@ -106,8 +68,8 @@ export default function Leagues() {
         <Header />
 
         <div className="space-y-20 pb-12">
-          <LeagueSection title="Public Leagues" leagues={publicLeaguesWithClick} isPublic={true} />
-          <LeagueSection title="Private Leagues" leagues={privateLeaguesWithClick} isPublic={false} />
+          <LeagueSection title="Public Leagues" leagues={publicLeagues} isPublic={true} />
+          <LeagueSection title="Private Leagues" leagues={privateLeagues} isPublic={false} />
         </div>
 
         <ReadyToRace />

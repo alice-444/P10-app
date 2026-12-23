@@ -29,7 +29,7 @@ export interface SectionHeaderProps {
 export interface CreateLeagueProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreate: (league: { name: string; isPrivate: boolean }) => void;
+  onCreate: (league: { name: string; isPrivate: boolean }) => Promise<void>;
 }
 
 export interface JoinLeagueProps {
@@ -108,24 +108,4 @@ export interface HeaderProps {
   handleAddMembers: () => void;
   handleLeaveLeague: () => void;
   handleEditLeagueName: () => void;
-}
-
-// page ranking
-export interface RankedUser {
-  id: string;
-  name: string;
-  avatar?: string;
-  points: number;
-}
-
-export interface LeagueRankingData {
-  grandPrixName: string;
-  leagueName: string;
-  participants: RankedUser[];
-}
-
-export interface LeagueShort {
-  id: string;
-  name: string;
-  avatar?: string;
 }

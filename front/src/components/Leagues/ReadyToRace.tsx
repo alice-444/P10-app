@@ -10,45 +10,26 @@ import { JoinLeague } from "@/components/Leagues/pop-up/JoinLeague";
 import { CreateLeague } from "@/components/Leagues/pop-up/CreateLeague";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation } from "@apollo/client/react";
-import { gql } from "@apollo/client";
-
-const CREATE_LEAGUE = gql`
-  mutation CreateLeague($createLeagueInput: CreateLeagueInput!) {
-    createLeague(createLeagueInput: $createLeagueInput) {
-      id
-      name
-      private
-      joinCode
-      admin {
-        id
-        username
-        firstName
-        lastName
-        email
-      }
-      members {
-        id
-        username
-        firstName
-        lastName
-        email
-      }
-    }
-  }
-`;
+import { useRouter } from "next/navigation";
+import {
+  CREATE_LEAGUE,
+  CreateLeagueResponse,
+  GET_ALL_LEAGUES,
+} from "@/lib/graphql/leagues";
 
 const ReadyToRace = () => {
   const { getToken } = useAuth();
+  const router = useRouter();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
 
   // Mutation Apollo pour créer une league avec authentification
-  const [createLeagueMutation, { loading: createLoading }] = useMutation<{ createLeague: { name: string } }>(CREATE_LEAGUE, {
+  const [createLeagueMutation, { loading: createLoading }] = useMutation<CreateLeagueResponse>(CREATE_LEAGUE, {
+    refetchQueries: [GET_ALL_LEAGUES],
     onCompleted: (data) => {
       toast.success(`League "${data.createLeague.name}" successfully created!`);
       setIsCreateModalOpen(false);
-      // Optionnel : rediriger vers la nouvelle league
-      //router.push(`/leagues/viewLeague/${data.createLeague.id}`);
+      router.push(`/leagues/viewLeague/${data.createLeague.id}`);
     },
     onError: (error) => {
       console.error("GraphQL error:", error);
@@ -57,59 +38,18 @@ const ReadyToRace = () => {
   });
 
   const handleCreateLeague = async (league: { name: string; isPrivate: boolean }) => {
-    try {
-      const token = await getToken();
-
-      if (!token) {
-        console.log("No token found 🔥");
-
-        return;
-      }
-
-      // Décoder le token pour obtenir le clerkId
-      const decodeJWT = (token: string) => {
-        try {
-          const base64Url = token.split(".")[1];
-          const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-          const jsonPayload = decodeURIComponent(
-            atob(base64)
-              .split("")
-              .map(function (c) {
-                return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
-              })
-              .join("")
-          );
-          return JSON.parse(jsonPayload);
-        } catch (error) {
-          console.error("Error decoding JWT:", error);
-          return null;
-        }
-      };
-
-      const decodedToken = decodeJWT(token);
-      const clerkId = decodedToken?.sub;
-
-      if (!clerkId) {
-        throw new Error("Unable to get user ID from token");
-      }
-
-      await createLeagueMutation({
-        variables: {
-          createLeagueInput: {
-            name: league.name,
-            private: league.isPrivate,
-          },
-        },
-        context: {
-          headers: {
-            authorization: `Bearer ${token}`,
-          },
-        },
-      });
-    } catch (error) {
-      console.error("Error creating league:", error);
-      toast.error("Error during creation");
+    const token = await getToken();
+    if (!token) {
+      toast.error("Please sign in to create a league");
+      return;
     }
+
+    await createLeagueMutation({
+      variables: {
+        createLeagueInput: { name: league.name, private: league.isPrivate },
+      },
+      context: { headers: { authorization: `Bearer ${token}` } },
+    });
   };
 
   const handleJoinLeague = async () => {

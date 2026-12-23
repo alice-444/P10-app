@@ -17,7 +17,8 @@ import VoteTimer from "@/components/vote/VoteTimer";
 import VotePageLayout from "@/components/vote/VotePageLayout";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@apollo/client/react";
-import { gql } from "@apollo/client";
+import { GET_LEAGUE, GetLeagueResponse } from "@/lib/graphql/leagues";
+import { getRaceStart } from "@/lib/utils/dateAndTime";
 import LoadingScreen from "@/components/common/LoadingScreen";
 
 interface RaceInfo {
@@ -27,27 +28,6 @@ interface RaceInfo {
   location: string;
   date: string;
   startTime: string;
-}
-
-const GET_LEAGUE = gql`
-  query ExampleQuery($input: GetLeagueInput!) {
-    getLeague(input: $input) {
-      name
-      members {
-        username
-      }
-    }
-  }
-`;
-
-// Interface pour la réponse GraphQL
-interface GetLeagueResponse {
-  getLeague: {
-    name: string;
-    members: Array<{
-      username: string;
-    }>;
-  };
 }
 
 const VotePage = () => {
@@ -111,10 +91,9 @@ const VotePage = () => {
 
   useEffect(() => {
     if (nextRace.date && nextRace.time) {
-      const raceDateTime = new Date(`${nextRace.date}T${nextRace.time}`);
-      const deadline = new Date(raceDateTime);
-      deadline.setHours(deadline.getHours() - 2);
-      setVoteDeadline(deadline);
+      const start = getRaceStart(nextRace.date, nextRace.time);
+      // Les votes ferment 2 h avant le départ
+      if (start) setVoteDeadline(new Date(start.getTime() - 2 * 60 * 60 * 1000));
 
       setNextRaceInfo({
         grandPrix: nextRace.name || "",

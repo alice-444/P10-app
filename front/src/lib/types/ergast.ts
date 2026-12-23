@@ -82,25 +82,6 @@ export interface ErgastResult {
   };
 }
 
-export interface ErgastResponse<T> {
-  MRData: {
-    xmlns: string;
-    series: string;
-    url: string;
-    limit: string;
-    offset: string;
-    total: string;
-    RaceTable: {
-      season?: string;
-      round?: string;
-      Races: T[];
-    };
-    DriverTable?: T;
-    ConstructorTable?: T;
-    StandingsTable?: T;
-  };
-}
-
 export interface ErgastRaceData {
   round: string;
   raceName: string;
@@ -169,39 +150,3 @@ export interface Race {
   time: string;
   Results: RaceResult[];
 }
-
-export interface DriverStandingResponse {
-  position: string;
-  positionText: string;
-  points: string;
-  wins: string;
-  Driver: {
-    driverId: string;
-    permanentNumber: string;
-    code: string;
-    url: string;
-    givenName: string;
-    familyName: string;
-    dateOfBirth: string;
-    nationality: string;
-  };
-  Constructors: {
-    constructorId: string;
-    url: string;
-    name: string;
-    nationality: string;
-  }[];
-}
-
-export interface ConstructorStanding {
-  position: string;
-  positionText: string;
-  points: string;
-  wins: string;
-  Constructor: {
-    constructorId: string;
-    url: string;
-    name: string;
-    nationality: string;
-  };
-} 

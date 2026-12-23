@@ -12,17 +12,12 @@ export const formatDate = (dateString: string): string => {
   }
 };
 
-export function formatLapTime(lapTime?: number | string): string {
-  if (lapTime === undefined || lapTime === null) return "";
-  
-  // Convert string to number if needed
-  const timeValue = typeof lapTime === 'string' ? parseFloat(lapTime) : lapTime;
-  
-  if (isNaN(timeValue)) return "";
-  
-  const minutes = Math.floor(timeValue / 60);
-  const seconds = (timeValue % 60).toFixed(3).padStart(6, "0");
-  return `${minutes}:${seconds}`;
+/** Départ d'une course ; l'heure arrive en UTC, avec ou sans le "Z". */
+export function getRaceStart(date?: string, time?: string): Date | null {
+  if (!date) return null;
+  const utcTime = time?.replace(/Z$/, "") || "00:00:00";
+  const start = new Date(`${date}T${utcTime}Z`);
+  return isNaN(start.getTime()) ? null : start;
 }
 
 export function formatRemainingTime(seconds: number): string {
@@ -34,15 +29,4 @@ export function formatRemainingTime(seconds: number): string {
   const secs = Math.floor(seconds % 60);
 
   return `${days}d ${hours}h ${minutes}m ${secs}s`;
-}
-
-export function formatTimeForAPI(time: string | Date): string {
-  try {
-    const date = typeof time === 'string' ? new Date(time) : time;
-    if (isNaN(date.getTime())) return "";
-    return date.toISOString();
-  } catch (error) {
-    console.error("Error formatting time for API:", error);
-    return "";
-  }
 }

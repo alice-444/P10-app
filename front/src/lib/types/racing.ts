@@ -1,4 +1,3 @@
-import { ErgastRace } from "./ergast";
 
 export interface Track {
   id: string;
@@ -84,23 +83,6 @@ export interface GrandPrixRanking {
   laps?: number;
 }
 
-export interface Session {
-  id: string;
-  name: string;
-  startTime: string;
-  endTime: string;
-  type: "practice" | "qualifying" | "race";
-  status: "scheduled" | "in-progress" | "completed" | "cancelled";
-}
-
-export interface Meeting {
-  id: string;
-  name: string;
-  date: string;
-  track: Track;
-  sessions: Session[];
-}
-
 export interface Driver {
   id: string;
   name: string;
@@ -129,25 +111,6 @@ export interface Position {
   points: number;
 }
 
-export interface Lap {
-  number: number;
-  driverId: string;
-  time: string;
-  position: number;
-}
-
-export interface LapTime {
-  driverId: string;
-  lapNumber: number;
-  time: string;
-  position: number;
-}
-
-export interface Grid {
-  driverId: string;
-  position: number;
-}
-
 export interface Race {
   id: number;
   name: string;
@@ -161,12 +124,6 @@ export interface Race {
   recordYear?: string;
   season: string;
   ergastData?: ErgastRaceData;
-}
-
-export interface Stint {
-  driverId: string;
-  compound: string;
-  laps: number;
 }
 
 export interface RaceResult {
@@ -201,84 +158,11 @@ export interface RaceInfoProps {
   race: Race;
 }
 
-export interface ResultsTableProps {
-  results: RaceResult[];
-  drivers: { [key: string]: Driver };
-  viewMode: 'race' | 'championship';
-}
-
-// page results
-export interface NoRacesMessageProps {
-  message: string;
-  season: string;
-}
-
-export interface UseRacesReturn {
-  races: Session[];
-  ergastRaces: ErgastRace[];
-  selectedSeason: string;
-  selectedRace: number | null;
-  selectedDate: string;
-  loading: boolean;
-  setSelectedSeason: (season: string) => void;
-  setSelectedRace: (race: number | null) => void;
-  setSelectedDate: (date: string) => void;
-  filteredRaces: Session[];
-  uniqueDates: string[];
-  meetingsMap: Map<number, Meeting>;
-}
-
-export interface UseDriversReturn {
-  drivers: { [key: string]: Driver };
-  positions: Position[];
-  laps: Lap[];
-  grid: Grid[];
-  lapTimes: LapTime[];
-  stints: Stint[];
-  loading: boolean;
-  filteredDrivers: DriverTableData[];
-}
-
-export interface DriverTableData {
-  id: number;
-  name: string;
-  team: string;
-  points: number;
-  position: number;
-  country: string;
-  number: number;
-  fastestLap: string | number;
-  grid: number;
-  status: "Finished" | "DNF";
-  laps: number;
-  time: string;
-  gap: string;
-  bestLap: number;
-  teamColor: string;
-  previousPosition: number;
-  positionChange: number;
-  car: string;
-  compound: string;
-}
-
 export interface ErgastLocation {
   lat: string;
   long: string;
   locality: string;
   country: string;
-}
-
-export interface FiltersProps {
-  selectedSeason: string;
-  selectedRace: number;
-  selectedCountry: string;
-  filteredRaces: Race[];
-  onSeasonChange: (season: string) => void;
-  onRaceChange: (raceId: number) => void;
-  onCountryChange: (country: string) => void;
-  uniqueDates: string[];
-  selectedDate: string;
-  onDateChange: (date: string) => void;
 }
 
 export interface SearchInputProps {
@@ -290,11 +174,6 @@ export interface SeasonFilterProps {
   seasons: string[];
   selected: string;
   onChange: (value: string) => void;
-}
-
-export interface ViewMode {
-  race: string;
-  championship: string;
 }
 
 export const RACE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
