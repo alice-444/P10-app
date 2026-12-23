@@ -28,11 +28,6 @@ export class LeagueResolver {
     @Args('createLeagueInput') createLeagueInput: CreateLeagueInput,
     @Context() context: any,
   ): Promise<League> {
-    console.log('=== DEBUG CONTEXT ===');
-    console.log('context.req.user:', context.req?.user);
-    console.log('context.req.auth:', context.req?.auth);
-    console.log('=== END DEBUG ===');
-
     // Get the authenticated user from context
     const clerkId = context.req?.user?.clerkId || context.req?.auth?.userId;
 
