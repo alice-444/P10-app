@@ -11,7 +11,7 @@ import { F1Module } from './f1/f1.module';
 import { LeagueModule } from './league/league.module';
 import { PilotteamModule } from './pilotteam/pilotteam.module';
 import { UserModule } from './user/user.module';
-import { PrismaService } from './prisma.service';
+import { PrismaModule } from './prisma.module';
 import { ConfigModule } from '@nestjs/config';
 import { ClerkAuthGuard } from './auth/clerk-auth.guard';
 import { APP_GUARD } from '@nestjs/core';
@@ -29,6 +29,7 @@ import { LeagueController } from './league/league.controller';
       introspection: true,
       context: ({ req }) => ({ req }),
     }),
+    PrismaModule,
     AvatarModule,
     BetModule,
     F1Module,
@@ -40,10 +41,6 @@ import { LeagueController } from './league/league.controller';
     }),
   ],
   controllers: [AppController, UserController, LeagueController],
-  providers: [
-    AppService,
-    PrismaService,
-    { provide: APP_GUARD, useClass: ClerkAuthGuard },
-  ],
+  providers: [AppService, { provide: APP_GUARD, useClass: ClerkAuthGuard }],
 })
-export class AppModule { }
+export class AppModule {}

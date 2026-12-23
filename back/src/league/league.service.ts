@@ -2,84 +2,56 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { PrismaService } from 'src/prisma.service';
+import { PrismaService } from '../prisma.service';
 import {
   League,
   CreateLeagueInput,
   GetLeagueInput,
-  DeleteLeagueInput,
-  UpdateLeagueInput,
   JoinLeagueInput,
 } from './league.graphmodel';
-import { UUID } from 'crypto';
+import { leagueInclude, toLeague } from './league.mapper';
 
 @Injectable()
 export class LeagueService {
   constructor(private prisma: PrismaService) {}
+
+  /** Identifiant en base de l'utilisateur connecté, en REST comme en GraphQL. */
+  async requireUserId(req: any, action: string): Promise<string> {
+    const clerkId = req.user?.clerkId || req.auth?.userId;
+    if (!clerkId) {
+      throw new UnauthorizedException(
+        `User authentication required to ${action} a league`,
+      );
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { clerkId } });
+    if (!user) {
+      throw new NotFoundException('User not found in the database');
+    }
+    return user.id;
+  }
 
   async createLeague(
     createLeagueInput: CreateLeagueInput,
     userId: string,
   ): Promise<League> {
     // Generate a random 8-character alphanumeric join code
-    const generateUniqueJoinCode = () => {
-      return Math.random().toString(36).substring(2, 10).toUpperCase();
-    };
-
-    let joinCode = generateUniqueJoinCode();
+    const joinCode = Math.random().toString(36).substring(2, 10).toUpperCase();
 
     try {
-      return await this.prisma.$transaction(async (prisma) => {
-        const league = await prisma.league.create({
-          data: {
-            name: createLeagueInput.name,
-            private: createLeagueInput.private ?? false,
-            joinCode: joinCode,
-          },
-        });
-
-        const userLeague = await prisma.userLeague.create({
-          data: {
-            userId: userId,
-            leagueId: league.id,
-            isAdmin: true,
-          },
-          include: {
-            user: true,
-          },
-        });
-
-        return {
-          id: league.id as any,
-          name: league.name,
-          private: league.private,
-          joinCode: league.joinCode,
-          avatar: null,
-          admin: {
-            id: userLeague.user.id as UUID,
-            clerkId: userLeague.user.clerkId,
-            username: userLeague.user.username,
-            firstName: userLeague.user.firstName,
-            lastName: userLeague.user.lastName,
-            email: userLeague.user.email,
-            password: '',
-            leagues: [],
-          },
-          members: [
-            {
-              id: userLeague.user.id as UUID,
-              clerkId: userLeague.user.clerkId,
-              username: userLeague.user.username,
-              firstName: userLeague.user.firstName,
-              lastName: userLeague.user.lastName,
-              email: userLeague.user.email,
-              password: '',
-              leagues: [],
-            },
-          ],
-        };
+      // Écriture imbriquée : la league et son admin sont créés ensemble ou pas du tout.
+      const league = await this.prisma.league.create({
+        data: {
+          name: createLeagueInput.name,
+          private: createLeagueInput.private ?? false,
+          joinCode,
+          UserLeague: { create: { userId, isAdmin: true } },
+        },
+        include: leagueInclude,
       });
+      return toLeague(league);
     } catch (error) {
       if (error.code === 'P2002' && error.meta?.target?.includes('joinCode')) {
         throw new Error(
@@ -92,56 +64,9 @@ export class LeagueService {
 
   async getAllLeagues(): Promise<League[]> {
     const leagues = await this.prisma.league.findMany({
-      include: {
-        avatar: true,
-        UserLeague: {
-          include: {
-            user: true,
-          },
-        },
-      },
+      include: leagueInclude,
     });
-
-    return leagues.map((league) => {
-      // Trouver l'utilisateur admin parmi les UserLeague
-      const adminUserLeague = league.UserLeague.find((ul) => ul.isAdmin);
-
-      return {
-        id: league.id as any,
-        name: league.name,
-        private: league.private,
-        joinCode: league.joinCode,
-        avatar: league.avatar
-          ? {
-              id: league.avatar.id as UUID,
-              url: league.avatar.picture,
-            }
-          : null,
-        // Définir l'administrateur si trouvé
-        admin: adminUserLeague?.user
-          ? {
-              id: adminUserLeague.user.id as UUID,
-              clerkId: adminUserLeague.user.clerkId,
-              username: adminUserLeague.user.username,
-              firstName: adminUserLeague.user.firstName,
-              lastName: adminUserLeague.user.lastName,
-              email: adminUserLeague.user.email,
-              password: '',
-              leagues: [],
-            }
-          : null,
-        members: league.UserLeague.map((userLeague) => ({
-          id: userLeague.user.id as UUID,
-          clerkId: userLeague.user.clerkId,
-          username: userLeague.user.username,
-          firstName: userLeague.user.firstName,
-          lastName: userLeague.user.lastName,
-          email: userLeague.user.email,
-          password: '',
-          leagues: [],
-        })),
-      };
-    });
+    return leagues.map(toLeague);
   }
 
   async joinLeague(
@@ -158,14 +83,6 @@ export class LeagueService {
     // 2. Trouver la league avec l'ID fourni
     const league = await this.prisma.league.findUnique({
       where: { id: leagueId },
-      include: {
-        avatar: true,
-        UserLeague: {
-          include: {
-            user: true,
-          },
-        },
-      },
     });
 
     if (!league) {
@@ -206,52 +123,10 @@ export class LeagueService {
 
       const updatedLeague = await this.prisma.league.findUnique({
         where: { id: league.id },
-        include: {
-          avatar: true,
-          UserLeague: {
-            include: {
-              user: true,
-            },
-          },
-        },
+        include: leagueInclude,
       });
 
-      return {
-        id: updatedLeague.id as any,
-        name: updatedLeague.name,
-        private: updatedLeague.private,
-        joinCode: updatedLeague.joinCode,
-        avatar: updatedLeague.avatar
-          ? {
-              id: updatedLeague.avatar.id as UUID,
-              url: updatedLeague.avatar.picture,
-            }
-          : null,
-        admin: updatedLeague.UserLeague.find((ul) => ul.isAdmin)?.user
-          ? {
-              id: updatedLeague.UserLeague.find((ul) => ul.isAdmin).user
-                .id as UUID,
-              username: updatedLeague.UserLeague.find((ul) => ul.isAdmin).user
-                .username,
-              clerkId: updatedLeague.UserLeague.find((ul) => ul.isAdmin).user
-                .clerkId,
-              email: updatedLeague.UserLeague.find((ul) => ul.isAdmin).user
-                .email,
-              password: '',
-              leagues: [],
-            }
-          : null,
-        members: updatedLeague.UserLeague.map((userLeague) => ({
-          id: userLeague.user.id as UUID,
-          clerkId: userLeague.user.clerkId,
-          username: userLeague.user.username,
-          firstName: userLeague.user.firstName,
-          lastName: userLeague.user.lastName,
-          email: userLeague.user.email,
-          password: '',
-          leagues: [],
-        })),
-      };
+      return toLeague(updatedLeague);
     } catch (error) {
       throw new Error(`Failed to join league: ${error.message}`);
     }
@@ -268,56 +143,14 @@ export class LeagueService {
     // Rechercher la league
     const league = await this.prisma.league.findFirst({
       where: whereCondition,
-      include: {
-        avatar: true,
-        UserLeague: {
-          include: {
-            user: true,
-          },
-        },
-      },
+      include: leagueInclude,
     });
 
     if (!league) {
       throw new NotFoundException('League not found');
     }
 
-    // Trouver l'administrateur
-    const adminUserLeague = league.UserLeague.find((ul) => ul.isAdmin);
-
-    // Retourner le résultat formaté
-    return {
-      id: league.id as any,
-      name: league.name,
-      private: league.private,
-      joinCode: league.joinCode,
-      avatar: league.avatar
-        ? {
-            id: league.avatar.id as UUID,
-            url: league.avatar.picture,
-          }
-        : null,
-      admin: adminUserLeague?.user
-        ? {
-            id: adminUserLeague.user.id as UUID,
-            username: adminUserLeague.user.username,
-            clerkId: adminUserLeague.user.clerkId,
-            email: adminUserLeague.user.email,
-            password: '',
-            leagues: [],
-          }
-        : null,
-      members: league.UserLeague.map((userLeague) => ({
-        id: userLeague.user.id as UUID,
-        clerkId: userLeague.user.clerkId,
-        username: userLeague.user.username,
-        firstName: userLeague.user.firstName,
-        lastName: userLeague.user.lastName,
-        email: userLeague.user.email,
-        password: '',
-        leagues: [],
-      })),
-    };
+    return toLeague(league);
   }
 
   async deleteLeague(

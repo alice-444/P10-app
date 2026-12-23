@@ -6,21 +6,15 @@ import {
   League,
   CreateLeagueInput,
   GetLeagueInput,
-  DeleteLeagueInput,
-  UpdateLeagueInput,
   DeleteLeagueResponse,
   JoinLeagueInput,
 } from './league.graphmodel';
 
 import { Public } from 'src/decorators/public.decorator';
-import { PrismaService } from 'src/prisma.service';
 
 @Resolver(() => League)
 export class LeagueResolver {
-  constructor(
-    private leagueService: LeagueService,
-    private prisma: PrismaService,
-  ) {}
+  constructor(private readonly leagueService: LeagueService) {}
 
   @UseGuards(ClerkAuthGuard)
   @Mutation(() => League)
@@ -28,24 +22,11 @@ export class LeagueResolver {
     @Args('createLeagueInput') createLeagueInput: CreateLeagueInput,
     @Context() context: any,
   ): Promise<League> {
-    // Get the authenticated user from context
-    const clerkId = context.req?.user?.clerkId || context.req?.auth?.userId;
-
-    if (!clerkId) {
-      throw new Error('User authentication required to create a league');
-    }
-
-    // Find the user's database ID using the clerkId
-    const user = await this.prisma.user.findUnique({
-      where: { clerkId },
-    });
-
-    if (!user) {
-      throw new Error('User not found in the database');
-    }
-
-    // Use the database user ID for league creation
-    return this.leagueService.createLeague(createLeagueInput, user.id);
+    const userId = await this.leagueService.requireUserId(
+      context.req,
+      'create',
+    );
+    return this.leagueService.createLeague(createLeagueInput, userId);
   }
 
   @Public()
@@ -68,24 +49,8 @@ export class LeagueResolver {
     @Args('joinLeague') joinLeagueInput: JoinLeagueInput,
     @Context() context: any,
   ): Promise<League> {
-    // Get the authenticated user from context
-    const clerkId = context.req.user?.clerkId || context.req.auth?.userId;
-
-    if (!clerkId) {
-      throw new Error('User authentication required to join a league');
-    }
-
-    // Find the user's database ID using the clerkId
-    const user = await this.prisma.user.findUnique({
-      where: { clerkId },
-    });
-
-    if (!user) {
-      throw new Error('User not found in the database');
-    }
-
-    // Join the league with conditional code requirement
-    return this.leagueService.joinLeague(joinLeagueInput, user.id);
+    const userId = await this.leagueService.requireUserId(context.req, 'join');
+    return this.leagueService.joinLeague(joinLeagueInput, userId);
   }
 
   @Public()
@@ -94,23 +59,10 @@ export class LeagueResolver {
     @Args('leagueId', { type: () => String }) leagueId: string,
     @Context() context: any,
   ): Promise<{ success: boolean; message: string }> {
-    // Get the authenticated user from context
-    const clerkId = context.req.user?.clerkId || context.req.auth?.userId;
-
-    if (!clerkId) {
-      throw new Error('User authentication required to delete a league');
-    }
-
-    // Find the user's database ID using the clerkId
-    const user = await this.prisma.user.findUnique({
-      where: { clerkId },
-    });
-
-    if (!user) {
-      throw new Error('User not found in the database');
-    }
-
-    // Delete the league
-    return this.leagueService.deleteLeague(leagueId, user.id);
+    const userId = await this.leagueService.requireUserId(
+      context.req,
+      'delete',
+    );
+    return this.leagueService.deleteLeague(leagueId, userId);
   }
 }

@@ -6,8 +6,6 @@ import {
   Param,
   Query,
   Request,
-  UnauthorizedException,
-  NotFoundException,
   Delete,
 } from '@nestjs/common';
 import { LeagueService } from './league.service';
@@ -27,15 +25,11 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { Public } from 'src/decorators/public.decorator';
-import { PrismaService } from 'src/prisma.service';
 
 @ApiTags('Leagues')
 @Controller('leagues')
 export class LeagueController {
-  constructor(
-    private readonly leagueService: LeagueService,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly leagueService: LeagueService) {}
 
   @Post()
   @Public()
@@ -44,7 +38,7 @@ export class LeagueController {
     summary: 'Create a new league only for authenticated users with Clerk',
     deprecated: true,
     description:
-      'Indisponible pour le moment : répond toujours 401, la route ne lit pas le jeton. Crée une league dont l\'utilisateur est administrateur.',
+      "Indisponible pour le moment : répond toujours 401, la route ne lit pas le jeton. Crée une league dont l'utilisateur est administrateur.",
   })
   @ApiBody({
     type: CreateLeagueInput,
@@ -78,26 +72,8 @@ export class LeagueController {
     @Body() createLeagueInput: CreateLeagueInput,
     @Request() req,
   ) {
-    // Extract user ID from request
-    const clerkId = req.user?.clerkId || req.auth?.userId;
-
-    if (!clerkId) {
-      throw new UnauthorizedException(
-        'User authentication required to create a league',
-      );
-    }
-
-    // Find user in database
-    const user = await this.prisma.user.findUnique({
-      where: { clerkId },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found in the database');
-    }
-
-    // Create league using service
-    return this.leagueService.createLeague(createLeagueInput, user.id);
+    const userId = await this.leagueService.requireUserId(req, 'create');
+    return this.leagueService.createLeague(createLeagueInput, userId);
   }
 
   @Get()
@@ -122,7 +98,7 @@ export class LeagueController {
     summary: 'Join a league using its ID',
     deprecated: true,
     description:
-      'Indisponible pour le moment : répond toujours 401, la route ne lit pas le jeton. Le code n\'est requis que pour une league privée.',
+      "Indisponible pour le moment : répond toujours 401, la route ne lit pas le jeton. Le code n'est requis que pour une league privée.",
   })
   @ApiBody({
     type: JoinLeagueInput,
@@ -147,28 +123,8 @@ export class LeagueController {
   @ApiResponse({ status: 401, description: 'User authentication required' })
   @ApiResponse({ status: 404, description: 'League not found' })
   async joinLeague(@Body() joinLeagueInput: JoinLeagueInput, @Request() req) {
-    // Extract user ID from request
-    const clerkId = req.user?.clerkId || req.auth?.userId;
-
-    if (!clerkId) {
-      throw new UnauthorizedException(
-        'User authentication required to join a league',
-      );
-    }
-
-    // Find user in database
-    const user = await this.prisma.user.findUnique({
-      where: { clerkId },
-    });
-
-    if (!user) {
-      throw new NotFoundException(
-        'User not found in database. Please complete your profile first.',
-      );
-    }
-
-    // Join league using service
-    return this.leagueService.joinLeague(joinLeagueInput, user.id);
+    const userId = await this.leagueService.requireUserId(req, 'join');
+    return this.leagueService.joinLeague(joinLeagueInput, userId);
   }
 
   @Get(':id')
@@ -204,7 +160,7 @@ export class LeagueController {
     summary: 'Delete a league',
     deprecated: true,
     description:
-      'Indisponible pour le moment : répond toujours 401, la route ne lit pas le jeton. Seul l\'administrateur peut supprimer la league.',
+      "Indisponible pour le moment : répond toujours 401, la route ne lit pas le jeton. Seul l'administrateur peut supprimer la league.",
   })
   @ApiParam({ name: 'id', description: 'League ID' })
   @ApiResponse({
@@ -228,25 +184,7 @@ export class LeagueController {
   @ApiResponse({ status: 401, description: 'User authentication required' })
   @ApiResponse({ status: 404, description: 'League not found' })
   async deleteLeague(@Param('id') leagueId: string, @Request() req) {
-    // Extract user ID from request
-    const clerkId = req.user?.clerkId || req.auth?.userId;
-
-    if (!clerkId) {
-      throw new UnauthorizedException(
-        'User authentication required to delete a league',
-      );
-    }
-
-    // Find user in database
-    const user = await this.prisma.user.findUnique({
-      where: { clerkId },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found in database');
-    }
-
-    // Delete the league
-    return this.leagueService.deleteLeague(leagueId, user.id);
+    const userId = await this.leagueService.requireUserId(req, 'delete');
+    return this.leagueService.deleteLeague(leagueId, userId);
   }
 }
