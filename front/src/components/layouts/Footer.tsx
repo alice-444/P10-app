@@ -76,8 +76,10 @@ const NextRaceCard = memo(function NextRaceCard({
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
-  const { nextRace, seasonOver } = useNextRace();
-  const nextRaceName = seasonOver ? "Season finished" : nextRace.name;
+  const { nextRace, seasonOver, error } = useNextRace();
+  const nextRaceName = seasonOver
+    ? "Season finished"
+    : nextRace.name || (error ? "Unavailable" : undefined);
   const nextRaceDate = seasonOver ? "Calendar coming soon" : nextRace.date;
 
   return (

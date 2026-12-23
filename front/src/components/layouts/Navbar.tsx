@@ -96,10 +96,14 @@ const AccountButton = React.memo(function AccountButton({
 
 const Navbar = () => {
   const pathname = usePathname();
-  const activeTab = useMemo(() => {
-    const found = navItems.find((item) => item.path === pathname);
-    return found ? found.name : navItems[0].name;
-  }, [pathname]);
+  // Aucun onglet actif sur les pages hors menu (FAQ, connexion)
+  const activeTab = useMemo(
+    () =>
+      navItems.find((item) =>
+        item.path === "/" ? pathname === "/" : pathname.startsWith(item.path)
+      )?.name,
+    [pathname]
+  );
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const windowWidth = useWindowWidth();
   const mobileMenuRef = useRef<HTMLDivElement>(null);

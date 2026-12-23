@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { TbTargetArrow } from "react-icons/tb";
 import { useNextRace } from "@/lib/hooks/useNextRace";
+import { getRaceStart } from "@/lib/utils/dateAndTime";
 
 const TimerUnit = ({ value, label }: { value: number; label: string }) => (
   <motion.div
@@ -26,25 +27,27 @@ const Racing = () => {
   const nextRace = useNextRace();
   const [isHovered, setIsHovered] = useState(false);
 
-  const calculateTimeLeft = useCallback(() => {
-    if (!nextRace.nextRace?.date) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-    const difference = +new Date(nextRace.nextRace.date) - +new Date();
-    return {
-      days: Math.max(0, Math.floor(difference / (1000 * 60 * 60 * 24))),
-      hours: Math.max(0, Math.floor((difference / (1000 * 60 * 60)) % 24)),
-      minutes: Math.max(0, Math.floor((difference / 1000 / 60) % 60)),
-      seconds: Math.max(0, Math.floor((difference / 1000) % 60)),
-    };
-  }, [nextRace.nextRace?.date]);
-
-  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+  // Heure courante, connue seulement côté client
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
-    const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000);
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [calculateTimeLeft]);
+  }, []);
 
-  const hasTimeLeft = Object.values(timeLeft).some((v) => v > 0);
+  const start = getRaceStart(nextRace.nextRace.date, nextRace.nextRace.time);
+  // null tant que la course ou l'heure courante ne sont pas connues
+  const remaining = start && now !== null ? Math.max(0, start.getTime() - now) : null;
+  const timeLeft =
+    remaining === null
+      ? null
+      : {
+          days: Math.floor(remaining / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((remaining / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((remaining / 1000 / 60) % 60),
+          seconds: Math.floor((remaining / 1000) % 60),
+        };
 
   return (
     <div className="max-w-6xl mx-auto px-10 my-12 md:my-20">
@@ -70,7 +73,8 @@ const Racing = () => {
               <span className="text-red-600 block mb-2">PREDICT THE 10TH</span>
               {nextRace.seasonOver
                 ? "Season finished"
-                : nextRace.nextRace.name || "Loading..."}
+                : nextRace.nextRace.name ||
+                  (nextRace.error ? "Next race unavailable" : "Loading...")}
             </motion.h2>
 
             <p className="text-gray-600 text-lg leading-relaxed mb-4">
@@ -83,7 +87,7 @@ const Racing = () => {
 
             <div className="flex items-center mb-6">
               <div className="flex space-x-4 px-6 py-3 rounded-sm">
-                {hasTimeLeft ? (
+                {timeLeft && remaining ? (
                   Object.entries(timeLeft).map(([unit, value]) => (
                     <TimerUnit
                       key={unit}
@@ -91,13 +95,13 @@ const Racing = () => {
                       label={unit.charAt(0).toUpperCase()}
                     />
                   ))
-                ) : (
+                ) : nextRace.seasonOver || remaining === 0 ? (
                   <div className="bg-red-100 px-4 py-2 rounded-2xl text-red-600 flex items-center">
                     {nextRace.seasonOver
                       ? "NEXT CALENDAR COMING SOON"
                       : "BETS CLOSED - RACE IN PROGRESS!"}
                   </div>
-                )}
+                ) : null}
               </div>
             </div>
 
